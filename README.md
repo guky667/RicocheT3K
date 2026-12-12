@@ -12,7 +12,7 @@ A low-latency mono pitch shifter for MOD devices, with two blendable pitches, ST
 - **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
 - **Six factory presets** and a PDF manual built in
 
-Version **4.0**. Builds for the MOD Dwarf, Duo and Duo X.
+Version **4.1**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Files
 
@@ -21,7 +21,7 @@ Version **4.0**. Builds for the MOD Dwarf, Duo and Duo X.
 | [`ricochet3k.mk`](ricochet3k.mk) | The complete plugin as one build recipe for MOD's online builder: DSP code, TTL files, pedal face, presets and manual |
 | [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
 | [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
-| [`images/`](images) | Pedal face |
+| [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
 
 ## Install
 
@@ -49,6 +49,24 @@ After updating to a newer version, remove the plugin from your pedalboard and ad
 
 The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
 
+## Suggested Dwarf mapping
+
+Two footswitch pages let you switch between shifting and gliding while standing:
+
+| Page | Knobs | Footswitches |
+| --- | --- | --- |
+| 1, knob page I | Pitch 1, Mix, Pitch 2 | STEP, GLIDE |
+| 1, knob page II | Preset list, Tone, Buffer | STEP, GLIDE |
+| 2 | Rise, Curve, Fall | Glide Up, Glide Down |
+
+The left footswitch flips between the pages.
+
+<p>
+<img src="images/dwarf-page1-shift.jpg" alt="Dwarf page 1: Pitch 1, Mix, Pitch 2" width="32%">
+<img src="images/dwarf-page1-tone-buffer.jpg" alt="Dwarf page 1, knob page II: presets, Tone, Buffer" width="32%">
+<img src="images/dwarf-page2-glide.jpg" alt="Dwarf page 2: Rise, Curve, Fall" width="32%">
+</p>
+
 ## Factory presets
 
 | Preset | Pitch 1 | Mix | Pitch 2 | Notes |
@@ -70,7 +88,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 
 ## Changelog
 
-**4.0** (follows 2.28; the version skips 3 because LV2 treats odd minor versions as development releases)
+**4.1** (follows 2.28; 4.0 was a test build. The version skips 3 because LV2 treats odd minor versions as development releases)
 - Two pitches: the controls are now Pitch 1, Mix and Pitch 2. Mix blends Pitch 1 into Pitch 2, and there is no separate dry level (set a pitch to 0 st for your own pitch). One copy of your original signal still sits above Tone.
 - Glide mode: always shifted by Pitch 1; Up/Down glide from there by ±Pitch 2 (clamped to ±24 st). Mix is ignored in Glide mode.
 - STEP applies to both pitches.
@@ -79,8 +97,8 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 - New face: rows Pitch 1/Mix/Pitch 2, Rise/Curve/Fall, then STEP, GLIDE, Tone and Buffer; the footswitches sit under the curve window. In Glide mode the Pitch 2 label turns yellow and Mix dims.
 - Buffer defaults to 24 ms. New factory presets replace the old six.
 - Port layout changed (new pitch2 port, Mix now blends the two pitches): re-add the plugin to pedalboards, and old saved settings won't carry over.
-- Taller face (320x580) so the footswitch labels have room.
-- Manual: rewritten for the new controls; the suggested Dwarf mapping section is gone for now.
+- Taller face (320x580) so the footswitch labels have room, with the top two rows spread out evenly.
+- Manual: rewritten for the new controls, with a new suggested Dwarf mapping (photos of the 4.x pages).
 
 **2.28**
 - Credits: the pitch-shifter engine is a port of the TONE3000 plugin's pitch shifter (MIT), and the glide is inspired by the DigiTech Ricochet. The TONE3000 copyright notice is now in the recipe, LICENSE and manual.
@@ -125,7 +143,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **2.16–2.17**
 - Glide curve window on the pedal face.
 
-The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.0 added the second pitch around the same engine.
+The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.x added the second pitch around the same engine.
 
 ## Credits
 
