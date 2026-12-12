@@ -1,17 +1,20 @@
 # RicocheT3K
 
-A low-latency mono pitch shifter for MOD devices, with STEP/FLOAT tuning and momentary glide footswitches. It covers octaves, fifths and drop tunings, and also whammy bends, dive bombs and risers with a shapeable glide curve.
+**Latest build can be installed from https://builder.mod.audio/install/mdz1gntc**
+
+A low-latency mono pitch shifter for MOD devices, with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
 
 <p align="center"><img src="images/face.png" alt="RicocheT3K pedal face" width="320"></p>
 
-- **Range:** −24 to +24 semitones
-- **Two modes:** always-on shifting (ACTIVE), or glide only while a footswitch is held (GLIDE)
+- **Range:** −24 to +24 semitones, on two pitches
+- **Mix:** blend Pitch 1 into Pitch 2, e.g. −6/+6 for a shifted octave, or 0/+12 for an octave over your own pitch
+- **Two modes:** always-on shifting (ACTIVE), or shifted by Pitch 1 with footswitch glides by ±Pitch 2 (GLIDE)
 - **Glide curve:** shape the bend from slow-start to fast-start, with a live curve display on the pedal
 - **Tone crossover:** keeps pick attack and string sheen natural by leaving the top end unshifted
-- **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter), and the curve display is drawn in the browser, not on the unit
+- **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
 - **Six factory presets** and a PDF manual built in
 
-Version **2.28**. Builds for the MOD Dwarf, Duo and Duo X.
+Version **4.1**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Files
 
@@ -24,6 +27,8 @@ Version **2.28**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Install
 
+The quickest way: open the [latest build](https://builder.mod.audio/install/mdz1gntc) and install it on your device. To build it yourself:
+
 1. Download [`ricochet3k.mk`](ricochet3k.mk).
 2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
 3. Install the build on your device, then add **RicocheT3K** (brand: guky667) to a pedalboard.
@@ -34,41 +39,50 @@ After updating to a newer version, remove the plugin from your pedalboard and ad
 
 | Group | Control | Range | What it does |
 | --- | --- | --- | --- |
-| **Shift** | Pitch | −24 to +24 st | Shift amount. In GLIDE mode, Up glides to +Pitch and Down glides to −Pitch |
-| | Tone | 1–20 kHz | Crossover: below it is shifted, above it stays at the original pitch. Turn it fully up to shift everything |
-| | Mix | 0–100% | Dry/shifted balance. About 50% gives a harmony |
-| | Buffer | 20–60 ms | Shifter window. Shorter is tighter, longer is smoother on low notes |
+| **Shift** | Pitch 1 | −24 to +24 st | First pitch. In GLIDE mode, the base pitch you play at and glide from |
+| | Mix | 0–100% | Blend from Pitch 1 (0%) to Pitch 2 (100%). No dry level: set a pitch to 0 st to hear your own pitch. Ignored in GLIDE mode |
+| | Pitch 2 | −24 to +24 st | Second pitch. In GLIDE mode, Up glides from Pitch 1 up by this amount and Down glides down by it (sign ignored) |
 | **Glide** | Rise | 0–1000 ms | Glide time while a footswitch is held |
 | | Curve | −100 to +100% | Glide shape: negative starts slow, positive starts fast |
 | | Fall | 0–1000 ms | Glide time back after release |
-| **Switches** | Step / Float | toggle | STEP rounds to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
-| | Glide / Active | toggle | ACTIVE is always shifted. GLIDE shifts only while Up or Down is held |
 | | Up / Down | footswitches | Momentary glide up or down (needs GLIDE) |
+| **Settings** | Step / Float | toggle | STEP rounds both pitches to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
+| | Glide / Active | toggle | ACTIVE is always shifted, blended by Mix. GLIDE is shifted by Pitch 1 and glides while Up or Down is held |
+| | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
+| | Buffer | 20–60 ms (default 24) | Shifter window. Shorter is tighter, longer is smoother on low notes |
 
 The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
 
 ## Suggested Dwarf mapping
 
-Two footswitch pages let you move between shifting and gliding while standing:
+Two footswitch pages let you switch between shifting and gliding while standing:
 
 | Page | Knobs | Footswitches |
 | --- | --- | --- |
-| 1, Shift | Pitch, Tone, Mix (Buffer on the second knob page) | STEP, GLIDE |
-| 2, Glide | Rise, Curve, Fall | Glide Up, Glide Down |
+| 1, knob page I | Pitch 1, Mix, Pitch 2 | STEP, GLIDE |
+| 1, knob page II | Preset list, Tone, Buffer | STEP, GLIDE |
+| 2 | Rise, Curve, Fall | Glide Up, Glide Down |
 
 The left footswitch flips between the pages.
 
 <p>
-<img src="images/dwarf-page1-shift.jpg" alt="Dwarf page 1: Shift" width="32%">
-<img src="images/dwarf-page1-buffer.jpg" alt="Dwarf page 1: Buffer" width="32%">
-<img src="images/dwarf-page2-glide.jpg" alt="Dwarf page 2: Glide" width="32%">
+<img src="images/dwarf-page1-shift.jpg" alt="Dwarf page 1: Pitch 1, Mix, Pitch 2" width="32%">
+<img src="images/dwarf-page1-tone-buffer.jpg" alt="Dwarf page 1, knob page II: presets, Tone, Buffer" width="32%">
+<img src="images/dwarf-page2-glide.jpg" alt="Dwarf page 2: Rise, Curve, Fall" width="32%">
 </p>
 
 ## Factory presets
 
-Octave Up · Octave Down · Fifth Up · Whammy Octave · Dive Bomb · Step Climb
+| Preset | Pitch 1 | Mix | Pitch 2 | Notes |
+| --- | --- | --- | --- | --- |
+| -8 Doom | −8 | 0% | 0 | |
+| -4 Monu | −4 | 0% | 0 | |
+| -1 Peri | −1 | 0% | 0 | |
+| +1 Tess | +1 | 0% | 0 | |
+| ~12 Bitter | −6 | 50% | +6 | Shifted octave |
+| /24 Strand | 0 | 50% | +24 | GLIDE mode, FLOAT, Curve −25% |
 
-Presets don't change Mix or the glide footswitches. The glide presets need Up and Down assigned to footswitches.
+All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 24 ms, and STEP unless noted. Presets don't change the glide footswitches; /24 Strand needs Up and Down assigned to footswitches.
 
 ## Interactive glide curve guide
 
@@ -77,6 +91,18 @@ Try it in your browser: **https://guky667.github.io/RicocheT3K/**
 Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
 
 ## Changelog
+
+**4.1** (follows 2.28; 4.0 was a test build. The version skips 3 because LV2 treats odd minor versions as development releases)
+- Two pitches: the controls are now Pitch 1, Mix and Pitch 2. Mix blends Pitch 1 into Pitch 2, and there is no separate dry level (set a pitch to 0 st for your own pitch). One copy of your original signal still sits above Tone.
+- Glide mode: always shifted by Pitch 1; Up/Down glide from there by ±Pitch 2 (clamped to ±24 st). Mix is ignored in Glide mode.
+- STEP applies to both pitches.
+- CPU: a pitch at 0 st, or faded out by Mix at 0%/100%, isn't processed. One shifted pitch costs the same as 2.28; two blended pitches cost about 1.5x.
+- Sound: with Mix at 0% and Pitch 2 at 0, the output matches 2.28 splice for splice (checked on x86 and on aarch64 with the Dwarf's compiler flags).
+- New face: rows Pitch 1/Mix/Pitch 2, Rise/Curve/Fall, then STEP, GLIDE, Tone and Buffer; the footswitches sit under the curve window. In Glide mode the Pitch 2 label turns yellow and Mix dims.
+- Buffer defaults to 24 ms. New factory presets replace the old six.
+- Port layout changed (new pitch2 port, Mix now blends the two pitches): re-add the plugin to pedalboards, and old saved settings won't carry over.
+- Taller face (320x580) so the footswitch labels have room, with the top two rows spread out evenly.
+- Manual: rewritten for the new controls, with a new suggested Dwarf mapping (photos of the 4.x pages).
 
 **2.28**
 - Credits: the pitch-shifter engine is a port of the TONE3000 plugin's pitch shifter (MIT), and the glide is inspired by the DigiTech Ricochet. The TONE3000 copyright notice is now in the recipe, LICENSE and manual.
@@ -121,7 +147,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **2.16–2.17**
 - Glide curve window on the pedal face.
 
-The sound is unchanged since 2.15. Version 2.27 made the engine faster without changing its output.
+The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.x added the second pitch around the same engine.
 
 ## Credits
 
