@@ -95,7 +95,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **4.2**
 - Mix works in Glide mode again, with the same meaning as in Active: it sets where the glide lands. 100% is the classic glide (one voice), 50% keeps Pitch 1 and bends a second voice out on your curve, and 0% mutes the glide. At rest you only hear Pitch 1 on one voice, so there's no phasing and no extra CPU. On an expression pedal, Mix becomes a whammy depth control.
 - /24 Strand (Glide, Mix 50%) is now a harmony bend.
-- Face: STEP/FLOAT lights up white. The rocker now reads ACTIVE on top and GLIDE on the bottom, matching the rows. Mix no longer dims in Glide mode, and the curve window says when Mix 0% mutes the glide.
+- Face: STEP/FLOAT lights up white. The rocker now reads ACTIVE on top and GLIDE on the bottom, matching the rows. In Glide mode Mix turns yellow like Pitch 2 instead of dimming, and the curve window says when Mix 0% mutes the glide.
 - Sound check: Active, and Glide at Mix 100%, match 4.1 splice for splice (x86 and aarch64 with the Dwarf's flags). Glide at Mix 0% is bit-identical to plain Pitch 1.
 
 **4.1** (follows 2.28; 4.0 was a test build. The version skips 3 because LV2 treats odd minor versions as development releases)
