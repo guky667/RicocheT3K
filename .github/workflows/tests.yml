@@ -8,12 +8,25 @@ on:
 
 jobs:
   recipe:
-    name: Recipe check (TTL, ports, presets, manual)
+    name: Recipe check (in sync with src/, TTL, presets, previews)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install rdflib
+      - run: pip install rdflib pillow
+      - name: ricochet3k.mk matches src/
+        run: python3 tools/build.py --check
       - run: python3 tests/check_recipe.py
+      - name: Render face and manual
+        run: |
+          python3 tools/render_face.py
+          python3 tools/manual.py
+          cp docs/RicocheT3K-manual.pdf build/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: |
+            build/face.png
+            build/RicocheT3K-manual.pdf
 
   nulltest:
     name: Null test against main (x86 + ARM, 64/128/256 frames)

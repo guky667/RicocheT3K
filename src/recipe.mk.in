@@ -1,0 +1,106 @@
+# Copyright (c) 2026 guky667, Gemini & Claude
+# Pitch-shifter engine ported from the TONE3000 plugin (https://github.com/tone-3000/tone3000-plugin):
+# Copyright (c) 2026 TONE3000. Used under the MIT License.
+# SPDX-License-Identifier: MIT
+# RICOCHET3K -- native mono TD-PSOLA pitch shifter LV2 plugin for MOD Dwarf.
+
+RICOCHET3K_VERSION = 61d38eb638449647fb8395a35c5b8dab7e981ba7
+RICOCHET3K_SITE = https://github.com/DISTRHO/DPF.git
+RICOCHET3K_SITE_METHOD = git
+RICOCHET3K_BUNDLES = ricochet3k.lv2
+
+define RICOCHET3K_CPP
+@@CPP@@
+endef
+
+define RICOCHET3K_MANIFEST_TTL
+@@MANIFEST_TTL@@
+endef
+
+define RICOCHET3K_PRESETS_TTL
+@@PRESETS_TTL@@
+endef
+
+define RICOCHET3K_PLUGIN_TTL
+@@PLUGIN_TTL@@
+endef
+
+define RICOCHET3K_MODGUI_TTL
+@@MODGUI_TTL@@
+endef
+
+define RICOCHET3K_MODGUI_HTML
+@@MODGUI_HTML@@
+endef
+
+define RICOCHET3K_MODGUI_CSS
+@@MODGUI_CSS@@
+endef
+
+define RICOCHET3K_MODGUI_JS
+@@MODGUI_JS@@
+endef
+
+define RICOCHET3K_SCREENSHOT_B64
+@@SCREENSHOT_B64@@
+endef
+
+define RICOCHET3K_THUMBNAIL_B64
+@@THUMBNAIL_B64@@
+endef
+
+define RICOCHET3K_KNOB_B64
+@@KNOB_B64@@
+endef
+
+define RICOCHET3K_FS_B64
+@@FS_B64@@
+endef
+
+define RICOCHET3K_MANUAL_B64
+@@MANUAL_B64@@
+endef
+
+export RICOCHET3K_CPP
+
+define RICOCHET3K_CONFIGURE_CMDS
+	mkdir -p $(@D)/ricochet3k
+	printf '%s\n' "$$RICOCHET3K_CPP" > $(@D)/ricochet3k/Ricochet3k.cpp
+endef
+
+define RICOCHET3K_BUILD_CMDS
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -O3 -fno-math-errno -fno-trapping-math -std=c++14 -fPIC -shared -fvisibility=hidden \
+		-I$(@D)/distrho/src/lv2 $(@D)/ricochet3k/Ricochet3k.cpp \
+		-o $(@D)/ricochet3k/ricochet3k.so $(TARGET_LDFLAGS) -lm
+endef
+
+define RICOCHET3K_INSTALL_TARGET_CMDS
+	mkdir -p $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui
+	cp $(@D)/ricochet3k/ricochet3k.so $($(PKG)_PKGDIR)/ricochet3k.lv2/
+	$(file >$(@D)/.m.ttl,$(RICOCHET3K_MANIFEST_TTL))
+	cp $(@D)/.m.ttl $($(PKG)_PKGDIR)/ricochet3k.lv2/manifest.ttl
+	$(file >$(@D)/.pr.ttl,$(RICOCHET3K_PRESETS_TTL))
+	cp $(@D)/.pr.ttl $($(PKG)_PKGDIR)/ricochet3k.lv2/presets.ttl
+	$(file >$(@D)/.p.ttl,$(RICOCHET3K_PLUGIN_TTL))
+	cp $(@D)/.p.ttl $($(PKG)_PKGDIR)/ricochet3k.lv2/ricochet3k.ttl
+	$(file >$(@D)/.g.ttl,$(RICOCHET3K_MODGUI_TTL))
+	cp $(@D)/.g.ttl $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui.ttl
+	$(file >$(@D)/.g.html,$(RICOCHET3K_MODGUI_HTML))
+	cp $(@D)/.g.html $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/icon-ricochet3k.html
+	$(file >$(@D)/.g.css,$(RICOCHET3K_MODGUI_CSS))
+	cp $(@D)/.g.css $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/stylesheet-ricochet3k.css
+	$(file >$(@D)/.g.js,$(RICOCHET3K_MODGUI_JS))
+	cp $(@D)/.g.js $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/script-ricochet3k.js
+	$(file >$(@D)/.s.b64,$(RICOCHET3K_SCREENSHOT_B64))
+	base64 -d $(@D)/.s.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/screenshot-ricochet3k.png
+	$(file >$(@D)/.t.b64,$(RICOCHET3K_THUMBNAIL_B64))
+	base64 -d $(@D)/.t.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/thumbnail-ricochet3k.png
+	$(file >$(@D)/.k.b64,$(RICOCHET3K_KNOB_B64))
+	base64 -d $(@D)/.k.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/ricochet3k-knob.png
+	$(file >$(@D)/.f.b64,$(RICOCHET3K_FS_B64))
+	base64 -d $(@D)/.f.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/ricochet3k-fs.png
+	$(file >$(@D)/.man.b64,$(RICOCHET3K_MANUAL_B64))
+	base64 -d $(@D)/.man.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/manual.pdf
+endef
+
+$(eval $(generic-package))
