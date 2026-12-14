@@ -1,0 +1,38 @@
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<urn:guky667:ricochet3k>
+  a lv2:Plugin , lv2:PitchPlugin ;
+  lv2:binary <ricochet3k.so> ;
+  rdfs:seeAlso <ricochet3k.ttl> , <modgui.ttl> .
+
+<urn:guky667:ricochet3k#preset_doom>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "-8 Doom" ;
+  rdfs:seeAlso <presets.ttl> .
+<urn:guky667:ricochet3k#preset_monu>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "-4 Monu" ;
+  rdfs:seeAlso <presets.ttl> .
+<urn:guky667:ricochet3k#preset_peri>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "-1 Peri" ;
+  rdfs:seeAlso <presets.ttl> .
+<urn:guky667:ricochet3k#preset_tess>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "+1 Tess" ;
+  rdfs:seeAlso <presets.ttl> .
+<urn:guky667:ricochet3k#preset_bitter>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "~12 Bitter" ;
+  rdfs:seeAlso <presets.ttl> .
+<urn:guky667:ricochet3k#preset_strand>
+  a pset:Preset ;
+  lv2:appliesTo <urn:guky667:ricochet3k> ;
+  rdfs:label "/24 Strand" ;
+  rdfs:seeAlso <presets.ttl> .
