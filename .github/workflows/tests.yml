@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  recipe:
+    name: Recipe check (TTL, ports, presets, manual)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install rdflib
+      - run: python3 tests/check_recipe.py
+
+  nulltest:
+    name: Null test against main (x86 + ARM, 64/128/256 frames)
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lv2-dev g++-aarch64-linux-gnu qemu-user python3-numpy
+      - run: tests/run.sh origin/${{ github.base_ref || 'main' }} --arm

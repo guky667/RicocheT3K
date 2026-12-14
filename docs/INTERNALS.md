@@ -132,4 +132,6 @@ Every engine change since 2.27 has been checked against the previous version spl
 - **The result for 4.2.** In Active mode, and in Glide at Mix 100%, the logs match 2.28 in all 40 cases (4,544 splices). The audio differs only by float rounding, at or below −143 dB. Glide at Mix 0% is bit-identical to plain Pitch 1.
 - **On the Dwarf's compiler.** The same test runs on aarch64 under qemu with the MOD builder's flags, including -ffast-math, and gives the same logs.
 
+- **In the repo (since 4.2).** The test kit lives in [`tests/`](../tests/README.md), and GitHub runs it on every pull request. It compares each PR against `main` on 56 cases: the 40 above, plus 16 two-voice cases (Mix blends and sweeps, harmony bends, mode flips, P1/P2 jumps). Every case runs at 64, 128 and 256-frame blocks, the three sizes the Dwarf offers, on x86 and on aarch64.
+
 One lesson from 4.0: the only mismatch ever found was in the test driver. Under -ffast-math it rounded 4.6667 s into the wrong audio block. The fix was to time knob changes from the middle of a block.
