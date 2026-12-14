@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" font-family="Helvetica, Arial, sans-serif" font-size="13" role="img" aria-label="RicocheT3K 4.2 signal flow">
+<rect width="760" height="380" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#777"/></marker></defs>
+<text x="24" y="30" font-size="15" font-weight="600" fill="#222">Two voices share one history, one Tone crossover and one output</text>
+<g fill="none" stroke="#777" stroke-width="1.25">
+<path d="M96 136H120" marker-end="url(#a)"/><path d="M250 92H280" marker-end="url(#a)"/><path d="M250 180H280" marker-end="url(#a)"/>
+<path d="M440 92H455V125H470" marker-end="url(#a)"/><path d="M440 180H455V155H470" marker-end="url(#a)"/><path d="M570 140H600" marker-end="url(#a)"/>
+<path d="M668 180V216" marker-end="url(#a)"/><path d="M72 160V284H120" marker-end="url(#a)"/><path d="M250 284H310V216" marker-end="url(#a)"/>
+<path d="M400 248V216" marker-end="url(#a)"/><path d="M48 160V344H588V168H600" marker-end="url(#a)"/>
+</g>
+<g fill="none" stroke="#777" stroke-width="1.25">
+<rect x="24" y="112" width="72" height="48" rx="8"/><rect x="120" y="56" width="130" height="160" rx="8"/>
+<rect x="470" y="100" width="100" height="80" rx="8"/><rect x="600" y="100" width="136" height="80" rx="8"/>
+<rect x="620" y="216" width="96" height="40" rx="8"/><rect x="120" y="248" width="130" height="72" rx="8"/><rect x="330" y="248" width="140" height="72" rx="8"/>
+</g>
+<g fill="#ff6666" fill-opacity="0.12" stroke="#e04848" stroke-width="2">
+<rect x="280" y="56" width="160" height="72" rx="8"/><rect x="280" y="144" width="160" height="72" rx="8"/>
+</g>
+<g text-anchor="middle" fill="#222">
+<text x="60" y="140" font-weight="600">Input</text>
+<text x="185" y="118" font-weight="600">Ring buffers</text>
+<text x="360" y="80" font-weight="600">Voice 0</text><text x="360" y="96" font-size="11.5">P1, or the glide</text><text x="360" y="112" font-size="11.5">heads, search, fade</text>
+<text x="360" y="168" font-weight="600">Voice 1</text><text x="360" y="184" font-size="11.5">P2, or held P1</text><text x="360" y="200" font-size="11.5">sleeps when unused</text>
+<text x="520" y="128" font-weight="600">Mix</text><text x="668" y="128" font-weight="600">Tone</text><text x="668" y="240" font-weight="600">Output</text>
+<text x="185" y="272" font-weight="600">Onset detector</text><text x="400" y="272" font-weight="600">Pitch + glide</text>
+</g>
+<g text-anchor="middle" fill="#666" font-size="11.5">
+<text x="185" y="138">full rate +</text><text x="185" y="154">12 kHz copy,</text><text x="185" y="170">~270 ms history</text>
+<text x="520" y="146">weight of</text><text x="520" y="162">voice 1</text>
+<text x="668" y="146">LP on the blend</text><text x="668" y="162">+ HP dry highs</text>
+<text x="185" y="288">600 Hz energy</text><text x="185" y="304">jump = attack</text>
+<text x="400" y="288">P1, P2, STEP</text><text x="400" y="304">Rise, Curve, Fall</text>
+<text x="280" y="276">attack</text><text x="330" y="336">dry highs, delayed 2 ms</text>
+</g>
+</svg>
