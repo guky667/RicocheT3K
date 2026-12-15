@@ -5,23 +5,29 @@ The RicocheT3K pitch shifter as a Bela project. It runs the same engine as the M
 ```
 guitar ─▶ (buffer/boost) ─▶ Gem input 1 ─▶ RicocheT3K ─▶ Gem outputs 1+2 ─▶ amp
                                               ▲
-Dwarf: RicocheT3K plugin in REMOTE ── MIDI ───┘
+Dwarf: RicocheT3K plugin in REMOTE ── MIDI ───┤
+                                              │
+front panel: 128x64 OLED + I2C gamepad ── I2C ┘   (optional; one source at a time)
 ```
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `RicocheT3K/render.cpp` | Bela glue only: audio in/out, MIDI ports, hot-plug scan |
+| `RicocheT3K/render.cpp` | Bela glue only: audio in/out, MIDI ports, hot-plug scan, the panel thread |
 | `RicocheT3K/R3kControls.h` | The 12 controls (ranges, defaults) and how they turn into engine parameters. No Bela, no MIDI |
-| `RicocheT3K/R3kMidiMap.h` | The CC map shared with the Dwarf plugin, 14-bit pairing, MIDI out. No Bela |
+| `RicocheT3K/R3kMidiMap.h` | The CC map shared with the Dwarf plugin, 14-bit pairing, the resync request. No Bela |
+| `RicocheT3K/R3kPanel.h` | The front panel: pages, button handling and screen drawing. No Bela, no I2C |
+| `RicocheT3K/R3kGfx.h` | 128x64 framebuffer (SSD1306 layout) and the 5x7 pixel font |
+| `RicocheT3K/R3kI2c.h` | OLED and gamepad drivers over Linux i2c-dev, plus the bus scan |
+| `RicocheT3K/R3kSettings.h` | The panel settings file (plain text, one `key value` per line) |
 | `RicocheT3K/R3kEngine.h` | The DSP. **Generated** by `python3 tools/build.py` from `src/engine.cpp`: never edit it here |
 
 The `RicocheT3K/` folder is the whole Bela project: copy it as is.
 
 ## Install
 
-1. Copy the project to the Gem, either by dragging the four files into a new project called `RicocheT3K` in the Bela IDE, or:
+1. Copy the project to the Gem, either by dragging the files into a new project called `RicocheT3K` in the Bela IDE, or:
    `scp -r bela/RicocheT3K root@bela.local:Bela/projects/` (or `192.168.7.2` over USB).
 2. In the IDE's project settings, set **Block size** to 16 and set the input gain for your buffered guitar signal. Optional: add `CPPFLAGS=-fno-finite-math-only` to the make parameters, so the build uses the same maths flags as MOD's builder.
 3. Run it. The console prints the sample rate, the block size and every MIDI port it opens.
@@ -61,13 +67,41 @@ Whenever a MIDI device appears (at boot, or when you replug the cable), the Gem 
 
 Values are scaled over each control's full range, MSB first and then the LSB on CC+32. The Gem snaps each value to the Dwarf's knob steps (0.1 st, 1 %, 5 % Curve, 100 Hz Tone), so every knob position lands on the same engine setting as on the Dwarf. `tests/bela_test.sh` checks every step of every control, and runs the plugin and the Gem side by side to check that the audio comes out bit-identical.
 
-## The standalone pedal (screen + gamepad)
+## Front panel (screen + gamepad)
 
-The control layer is already split for this. A panel (the 128x64 OLED and the seesaw gamepad, both on I2C) would be one more file that:
-- reads buttons in an auxiliary task and calls `gControls.set(id, value, Controls::Source::Local)`. Those changes go out over MIDI too, encoded like the plugin, so a Dwarf can still follow along, and MIDI-in changes are never echoed back
-- redraws the OLED when `gControls.version()` changes
+Optional. Without it the Gem follows the Dwarf exactly as before.
 
-I2C must stay off the audio thread, so it belongs in an auxiliary task. Controls would then need a small lock-free handoff to the audio thread: today only the audio thread touches them.
+![Panel screens, rendered by the test](panel-screens.png)
+
+**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree) are skipped, and the scan only reads, so it can't write to an EEPROM. To pin one bus, set `kPanelBus` in `R3kI2c.h`. 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
+
+**Buttons:**
+
+| Button | Does |
+| --- | --- |
+| Start / Select | previous / next page |
+| Y / A | previous / next control on the page |
+| X / B | value up / down; hold to repeat (faster after 1.2 s, 5x bigger steps after 2 s for Pitch in FLOAT, Mix and Tone) |
+
+**Pages:**
+
+| Page | Left | Middle | Right | Bottom strip |
+| --- | --- | --- | --- | --- |
+| SHIFT | Pitch 1 | Mix | Pitch 2 | Mix position P1 ↔ P2 |
+| TONE | Tone (kHz) | Buffer (ms) | Step (1 st = STEP, 0.1 = FLOAT) | Tone on a log scale |
+| GEM | Source: MIDI (Dwarf) or PAD | Bypass | MIDI link: X or B sends RESYNC | who has control |
+
+Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz Tone, Buffer 20 to 60 ms in 4 ms steps.
+
+**One source at a time.** With Source = MIDI the Dwarf is in control and the gamepad only browses pages, toggles Bypass and changes Source (a value button shows "DWARF HAS CONTROL"); a Dwarf change on another page shows briefly at the bottom. With Source = PAD the gamepad is in control and MIDI in is ignored. Switching back to MIDI sends CC 26, so the Dwarf sends every value and the Gem follows it again. The Gem never sends values to the Dwarf.
+
+**Bypass** fades the shifter out and then passes the guitar straight through, with no processing (like the plugin's Remote switch). It always starts off.
+
+**Header:** page name and page dots, then `BYP` (inverted) when bypassed, `PAD` or an inverted `DW` for the source, `STP`/`FLT` for the step mode. The screen dims after 30 s without a change and goes dark after 10 minutes; any button or Dwarf change wakes it.
+
+**Settings** (Source and the panel's values) are saved to `/root/RicocheT3K-panel.txt` 2 s after the last change and loaded at start. With no file the Gem starts on MIDI. Delete the file to go back to the defaults.
+
+**Threads:** I2C runs in its own thread and never touches the audio thread. The two share only a few atomics: the panel writes values, Source, Bypass and a resync flag; the audio thread publishes the Dwarf's values for the screen.
 
 ## Not checked on hardware yet
 
@@ -75,3 +109,4 @@ The engine, CC maths and MIDI logic are tested on a PC (see above), and `render.
 - opening MIDI ports at runtime from the auxiliary task, for a Dwarf that appears after the Gem has started
 - the CPU load at 16-frame blocks. The engine's heaviest moment is the splice search on a pick attack, which happens within a single block
 - the Gem's input gain and levels with your buffer pedal in front
+- the whole front panel: the panel logic and screen drawing are tested on a PC (`tests/bela_panel_test.cpp`, which also renders the screens above), but the I2C drivers, the bus scan and the button wiring haven't met real hardware yet

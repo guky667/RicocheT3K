@@ -83,7 +83,7 @@ static void testRoundTrip() {
   std::printf("CC round trip: %ld values checked\n", n);
 }
 
-static void testReceiverAndSender() {
+static void testReceiver() {
   r3k::Controls ctl; r3k::CcReceiver rx; bool rs = false;
   // A plain 7-bit controller (MSB only) still moves a fine control.
   rx.onCc(0, 14, 96, ctl, rs);
@@ -98,30 +98,13 @@ static void testReceiverAndSender() {
   // Other channels are ignored; CC 26 is a resync request.
   CHECK(!rx.onCc(1, 15, 127, ctl, rs) && ctl.get(r3k::kMix) == 0.0f, "channel 2 not ignored");
   CHECK(rx.onCc(0, 26, 127, ctl, rs) && rs, "resync not seen");
-  // MIDI in never echoes back out; local (panel) changes do, encoded like the plugin.
-  r3k::CcSender tx(48000.0);
+  // The Gem only ever sends the resync request (CC 26 on channel 1); it never talks back otherwise.
   std::vector<std::pair<int, int>> sent;
-  auto rec = [&](uint8_t s, uint8_t a, uint8_t b) { CHECK(s == 0xB0, "status %02x", s); sent.push_back({a, b}); };
-  tx.poll(ctl, 0, rec);
-  CHECK(sent.empty(), "MIDI-in changes were echoed");
-  ctl.set(r3k::kTone, 2500.0f, r3k::Controls::Source::Local);
-  ctl.set(r3k::kStep, 0.0f, r3k::Controls::Source::Local);
-  tx.poll(ctl, 1, rec);
-  std::vector<std::pair<int, int>> want; dwarfSend(8, 0.0f, want); dwarfSend(10, 2500.0f, want);
-  CHECK(sent == want, "Gem MIDI out differs from the plugin's encoding");
-  // Rate limit: a second Tone move within 10 ms waits; a switch goes at once.
-  sent.clear();
-  ctl.set(r3k::kTone, 2600.0f, r3k::Controls::Source::Local);
-  ctl.set(r3k::kStep, 1.0f, r3k::Controls::Source::Local);
-  tx.poll(ctl, 100, rec);
-  CHECK(sent.size() == 1 && sent[0].first == 20, "rate limit: sent %zu", sent.size());
-  sent.clear(); tx.poll(ctl, 1 + 480, rec);
-  CHECK(sent.size() == 2 && sent[0].first == 22, "held Tone not sent after 10 ms");
-  sent.clear(); tx.requestDump(); tx.poll(ctl, 2000, rec);
-  CHECK(sent.size() == 17, "dump sent %zu messages", sent.size());
-  sent.clear(); r3k::CcSender::sendResyncRequest(rec);
-  CHECK(sent.size() == 1 && sent[0].first == 26, "resync request");
-  std::printf("MIDI receiver/sender: done\n");
+  r3k::sendResyncRequest([&](uint8_t s, uint8_t a, uint8_t b) { CHECK(s == 0xB0, "status %02x", s); sent.push_back({a, b}); });
+  CHECK(sent.size() == 1 && sent[0].first == 26 && sent[0].second == 127, "resync request");
+  // Bypass maps onto the engine's remote fade.
+  CHECK(ctl.params(true).remote && !ctl.params(false).remote, "bypass flag");
+  std::printf("MIDI receiver + resync request: done\n");
 }
 
 static void testAudio() {
@@ -193,7 +176,7 @@ static void testAudio() {
 
 int main() {
   testRoundTrip();
-  testReceiverAndSender();
+  testReceiver();
   testAudio();
   if (gFails) { std::printf("%d check(s) failed\n", gFails); return 1; }
   std::printf("all Bela port checks passed\n");

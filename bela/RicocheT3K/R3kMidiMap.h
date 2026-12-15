@@ -1,5 +1,5 @@
 // RicocheT3K for Bela Gem: the MIDI CC map, shared with the Dwarf plugin (src/engine.cpp, kCc).
-// Pure logic: bytes in, controls out (and back), no Bela or ALSA calls, so it is unit-tested on a PC.
+// Pure logic: bytes in, controls out, no Bela or ALSA calls, so it is unit-tested on a PC.
 // Copyright (c) 2026 guky667, Gemini & Claude. SPDX-License-Identifier: MIT
 #pragma once
 #include <cmath>
@@ -27,7 +27,6 @@ constexpr CcInfo kCcInfo[kNumCtl] = {
 };
 constexpr int kMidiChannel = 0;  // channel 1
 constexpr int kResyncCc = 26;    // ask the other side to send every value
-constexpr double kCcMinGapSec = 0.010;
 
 inline int ccFull(int id) { return kCcInfo[id].fine ? 16383 : 127; }
 
@@ -67,14 +66,14 @@ class CcReceiver {
     for (int id = 0; id < kNumCtl; ++id) {
       const CcInfo& m = kCcInfo[id];
       if (cc == m.cc) {
-        if (!m.fine) { ctl.set(id, ccDecode(id, value), Controls::Source::Midi); return true; }
+        if (!m.fine) { ctl.set(id, ccDecode(id, value)); return true; }
         msb_[id] = uint8_t(value);
-        if (!lsbSeen_[id]) ctl.set(id, ccDecode(id, value << 7), Controls::Source::Midi);
+        if (!lsbSeen_[id]) ctl.set(id, ccDecode(id, value << 7));
         return true;
       }
       if (m.fine && cc == m.cc + 32) {
         lsbSeen_[id] = true;
-        ctl.set(id, ccDecode(id, (msb_[id] << 7) | value), Controls::Source::Midi);
+        ctl.set(id, ccDecode(id, (msb_[id] << 7) | value));
         return true;
       }
     }
@@ -86,41 +85,10 @@ class CcReceiver {
   bool lsbSeen_[kNumCtl] = {};
 };
 
-// Sends the Gem's own control changes (and full dumps) as CCs, rate-limited like the Dwarf plugin:
-// at most one message per control every 10 ms while turning, switches and buttons instantly.
-// send(status, data1, data2) writes one 3-byte message to every output.
-class CcSender {
- public:
-  explicit CcSender(double sampleRate = 48000.0) {
-    setRate(sampleRate);
-    for (int id = 0; id < kNumCtl; ++id) lastAt_[id] = INT64_MIN / 2;
-  }
-  void setRate(double sr) { minGap_ = int64_t(sr * kCcMinGapSec); if (minGap_ < 1) minGap_ = 1; }
-  void requestDump() { dump_ = true; }
-
-  // Call once per audio block with the running sample clock.
-  template <typename Send> void poll(Controls& ctl, int64_t clock, Send send) {
-    pending_ |= ctl.takeLocalChanges();
-    const bool dump = dump_; dump_ = false;
-    for (int id = 0; id < kNumCtl; ++id) {
-      const uint32_t bit = 1u << id;
-      if (!dump && !(pending_ & bit)) continue;
-      const CcInfo& m = kCcInfo[id];
-      if (!dump && !m.instant && clock - lastAt_[id] < minGap_) continue;  // try again next block
-      const int v = ccEncode(id, ctl.get(id));
-      const uint8_t status = uint8_t(0xB0 | kMidiChannel);
-      if (m.fine) { send(status, uint8_t(m.cc), uint8_t(v >> 7)); send(status, uint8_t(m.cc + 32), uint8_t(v & 127)); }
-      else send(status, uint8_t(m.cc), uint8_t(v));
-      pending_ &= ~bit; lastAt_[id] = clock;
-    }
-  }
-  template <typename Send> static void sendResyncRequest(Send send) {
-    send(uint8_t(0xB0 | kMidiChannel), uint8_t(kResyncCc), uint8_t(127));
-  }
-
- private:
-  uint32_t pending_ = 0; bool dump_ = false;
-  int64_t minGap_ = 480, lastAt_[kNumCtl];
-};
+// The Gem never sends control values back (control is one-way: Dwarf OR gamepad). It only asks
+// the Dwarf for a full dump. send(status, data1, data2) writes one 3-byte message.
+template <typename Send> void sendResyncRequest(Send send) {
+  send(uint8_t(0xB0 | kMidiChannel), uint8_t(kResyncCc), uint8_t(127));
+}
 
 }  // namespace r3k

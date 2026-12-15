@@ -33,7 +33,8 @@ tests/bela_test.sh
 
 Checks the Bela Gem port in `bela/RicocheT3K/` against the Dwarf plugin:
 - **CC round trip:** every knob value the Dwarf can send (every grid step of every control), encoded by the plugin's MIDI out and decoded by the Gem, gives the same engine parameters
-- **MIDI logic:** 14-bit MSB/LSB pairing, channel 1 only, CC 26 resync, no echo of MIDI in, and the Gem's own MIDI out encoded and rate-limited like the plugin's
+- **MIDI logic:** 14-bit MSB/LSB pairing, channel 1 only, CC 26 resync, and the Gem's one outgoing message (the resync request)
+- **Front panel** (`bela_panel_test.cpp`): page and control navigation, value steps in STEP and FLOAT, hold-to-repeat, the one-way Source lock, Bypass, RESYNC, dimming, the settings file round trip, and that no value is too wide for its column. It also writes the screens as PGM images (to `$BELA_SHOTS` if set)
 - **Audio:** the plugin and the Gem path run side by side at 16-frame blocks through 31 knob and footswitch moves (both modes, glides, Tone, Buffer); the output must be bit-identical
 - **Compile:** `render.cpp` against stub Bela headers (`bela_stub/`, same signatures as Bela's, no implementation), for x86 and aarch64
 
