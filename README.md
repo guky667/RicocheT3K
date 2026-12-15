@@ -25,7 +25,7 @@ Version **4.3**. Builds for the MOD Dwarf, Duo and Duo X.
 | [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
 | [`docs/INTERNALS.md`](docs/INTERNALS.md) | How the engine works inside: signal flow, splice search, Mix, glide, CPU |
 | [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images |
-| [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI |
+| [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
 | [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
 | [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
 | [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
