@@ -1,6 +1,6 @@
 # Tests
 
-Three checks, all run by GitHub Actions on every pull request (see `.github/workflows/tests.yml`).
+Four checks, all run by GitHub Actions on every pull request (see `.github/workflows/tests.yml`).
 
 ## Recipe check
 
@@ -24,6 +24,20 @@ tests/midi_test.sh
 ```
 
 Builds the engine from `ricochet3k.mk` and checks the MIDI side: the full dump on load, the CC map and 14-bit values, that nothing is sent while nothing changes, the 10 ms rate limit, footswitches being sent at once, the CC 26 resync request, and that Remote passes audio straight through and shifting resumes cleanly afterwards.
+
+## Bela port check
+
+```
+tests/bela_test.sh
+```
+
+Checks the Bela Gem port in `bela/RicocheT3K/` against the Dwarf plugin:
+- **CC round trip:** every knob value the Dwarf can send (every grid step of every control), encoded by the plugin's MIDI out and decoded by the Gem, gives the same engine parameters
+- **MIDI logic:** 14-bit MSB/LSB pairing, channel 1 only, CC 26 resync, no echo of MIDI in, and the Gem's own MIDI out encoded and rate-limited like the plugin's
+- **Audio:** the plugin and the Gem path run side by side at 16-frame blocks through 31 knob and footswitch moves (both modes, glides, Tone, Buffer); the output must be bit-identical
+- **Compile:** `render.cpp` against stub Bela headers (`bela_stub/`, same signatures as Bela's, no implementation), for x86 and aarch64
+
+Needs g++ and the ALSA headers (`libasound2-dev`); `g++-aarch64-linux-gnu` for the ARM compile.
 
 ## Null test
 

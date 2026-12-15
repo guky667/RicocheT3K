@@ -16,9 +16,9 @@ The MOD builder takes a single recipe file, `ricochet3k.mk`. It is generated fro
 1. Edit the files in `src/`.
 2. Face changed? Run `python3 tools/render_face.py --update`. This re-renders the face and refreshes `images/face.png`, the modgui screenshot and thumbnail, and the manual's picture. Without `--update` it only writes `build/face.png` for a look. To render other control values, pass `key=value` pairs, e.g. `glide=1 mix=50`.
 3. Manual, presets or version changed? Run `python3 tools/manual.py`. The version is read from `src/lv2/ricochet3k.ttl` and the presets table from `src/lv2/presets.ttl`.
-4. Run `python3 tools/build.py` to write `ricochet3k.mk`.
+4. Run `python3 tools/build.py` to write `ricochet3k.mk`. It also refreshes `bela/RicocheT3K/R3kEngine.h`, the Bela Gem port's copy of the engine, so an engine change reaches both builds.
 5. Optional: run `tests/run.sh` and `python3 tests/check_recipe.py` locally. CI runs both anyway.
 
-On every PR, CI also checks that the committed `ricochet3k.mk` matches `src/`. It renders the face and the manual too, and attaches them to the run as a `preview` artifact.
+On every PR, CI also checks that the committed `ricochet3k.mk` and `R3kEngine.h` match `src/`. It renders the face and the manual too, and attaches them to the run as a `preview` artifact.
 
 Needs Python 3 with `rdflib` and `Pillow`, plus Google Chrome or Chromium. Set `CHROME` if it isn't on PATH.

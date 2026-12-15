@@ -30,6 +30,14 @@ jobs:
             build/face.png
             build/RicocheT3K-manual.pdf
 
+  bela:
+    name: Bela Gem port (engine in sync, CC round trip, bit-exact vs plugin)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev lv2-dev g++-aarch64-linux-gnu
+      - run: tests/bela_test.sh
+
   nulltest:
     name: Null test against main (x86 + ARM, 64/128/256 frames)
     if: github.event_name != 'push'
