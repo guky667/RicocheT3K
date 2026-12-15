@@ -29,6 +29,20 @@ typedef struct LV2_Descriptor {
 #define LV2_SYMBOL_EXPORT __attribute__((visibility("default")))
 #endif
 
+// Minimal LV2 atom + URID declarations (stable ABI), so the recipe needs no extra headers.
+namespace r3k_lv2 {
+struct Atom { uint32_t size, type; };
+struct AtomEvent { int64_t frames; Atom body; };
+struct AtomSequenceBody { uint32_t unit, pad; };
+struct AtomSequence { Atom atom; AtomSequenceBody body; };
+typedef uint32_t (*MapFn)(void* handle, const char* uri);
+struct UridMap { void* handle; MapFn map; };
+constexpr const char* kUridMapUri = "http://lv2plug.in/ns/ext/urid#map";
+constexpr const char* kMidiEventUri = "http://lv2plug.in/ns/ext/midi#MidiEvent";
+constexpr const char* kSequenceUri = "http://lv2plug.in/ns/ext/atom#Sequence";
+inline uint32_t pad8(uint32_t n) { return (n + 7u) & ~7u; }
+}  // namespace r3k_lv2
+
 namespace {
 constexpr const char* kUri = "urn:guky667:ricochet3k";
 constexpr double kPi = 3.14159265358979323846, kLn2Over12 = 0.05776226504666210912;
@@ -178,7 +192,7 @@ struct Voice {
 struct PitchShift {
   struct Params {
     float st = 0, st2 = 0, rise = 150, fall = 150, tone = 0, mix = 0, curve = 0;
-    bool step = true, glideMode = false; Glide glide = Glide::None; int win = kDefWin;
+    bool step = true, glideMode = false, remote = false; Glide glide = Glide::None; int win = kDefWin;
   };
 
   double sr = 48000;
@@ -294,10 +308,11 @@ struct PitchShift {
     p.rise = std::max(0.0f, np.rise); p.fall = std::max(0.0f, np.fall);
     p.curve = clampV(np.curve, -1.0f, 1.0f);
     if (np.tone != p.tone) { p.tone = np.tone; setTone(p.tone); }
-    p.mix = np.mix;
+    p.mix = np.mix; p.remote = np.remote;
     mixSm.set(mixTarget());
   }
 
+  bool isRunning() const { return running; }
   void hardReset() {
     ring.clear(); ringDec.clear(); dryRing.clear(); wetLP.reset(); dryHP.reset();
     written = 0; decWritten = 0; decAcc = 0; decPhase = 0;
@@ -741,6 +756,7 @@ struct PitchShift {
     const float b1 = p.glideMode ? a1 : a2;  // voice 1: Pitch 2, or the held Pitch 1 in Glide
     want[1] = w2on && std::abs(b1) > 1e-3f;
     up[1] = b1 > 0.0f;
+    if (p.remote) want[0] = want[1] = false;  // Remote: fade to dry, then the engine stops
     manageVoices(want, up);
 
     if (!running) {
@@ -811,15 +827,107 @@ struct PitchShift {
   }
 };
 
+// MIDI out: every control is sent as a CC on channel 1 whenever its value changes, from any source
+// (web UI, Dwarf knobs and footswitches, snapshots, MIDI learn). Values are scaled over the port's
+// full range like MOD's MIDI learn does; fine-grained controls also send a 14-bit LSB on CC+32.
+// MIDI in only listens for the resync request (CC 26), which makes the plugin send every value.
+struct CcMap { int port; int cc; float lo, hi; bool fine, instant; };
+constexpr int kNumCc = 12, kResyncCc = 26;
+constexpr CcMap kCc[kNumCc] = {
+  {2, 14, -24.0f, 24.0f, true, false},      // Pitch 1
+  {3, 15, 0.0f, 100.0f, false, false},      // Mix
+  {4, 16, -24.0f, 24.0f, true, false},      // Pitch 2
+  {5, 17, 0.0f, 1000.0f, true, false},      // Rise
+  {6, 18, -100.0f, 100.0f, false, false},   // Curve
+  {7, 19, 0.0f, 1000.0f, true, false},      // Fall
+  {8, 20, 0.0f, 1.0f, false, true},         // STEP
+  {9, 21, 0.0f, 1.0f, false, true},         // GLIDE mode
+  {10, 22, 1000.0f, 20000.0f, true, false}, // Tone
+  {11, 23, 0.0f, 10.0f, false, true},       // Buffer
+  {12, 24, 0.0f, 1.0f, false, true},        // Glide Up (momentary)
+  {13, 25, 0.0f, 1.0f, false, true},        // Glide Down (momentary)
+};
+constexpr double kCcMinGapSec = 0.010;  // at most one message per control every 10 ms while turning
+
 struct Inst {
   PitchShift sh; PitchShift::Params p;
   const float* in = nullptr; float* out = nullptr;
   const float *pitch = nullptr, *mix = nullptr, *pitch2 = nullptr, *rise = nullptr, *curve = nullptr, *fall = nullptr;
   const float *step = nullptr, *glideMode = nullptr, *tone = nullptr, *buf = nullptr, *up = nullptr, *down = nullptr;
+  const float* ctl[14] = {};  // control ports 2..13 by index, for MIDI out
+  const float* remote = nullptr;
+  const r3k_lv2::AtomSequence* midiIn = nullptr;
+  r3k_lv2::AtomSequence* midiOut = nullptr;
+  uint32_t uMidi = 0, uSeq = 0;
+  int lastSent[kNumCc]; int64_t lastSentAt[kNumCc] = {};
+  int64_t clock = 0, minGap = 480; bool dump = true, remoteIdle = false;
 };
 
-LV2_Handle instantiate(const LV2_Descriptor*, double sr, const char*, const LV2_Feature* const*) {
-  auto* s = new Inst(); s->sh.prepare(sr); return s;
+int ccValue(const CcMap& m, float v) {
+  const int full = m.fine ? 16383 : 127;
+  float x = clampV((v - m.lo) / (m.hi - m.lo), 0.0f, 1.0f);
+  if (m.port == 8 || m.port == 9 || m.port == 12 || m.port == 13) x = v >= 0.5f ? 1.0f : 0.0f;
+  return int(std::lround(x * float(full)));
+}
+
+// Writes one 3-byte MIDI event at frame 0; false when the host's buffer is full.
+bool putMidi(Inst* s, uint32_t cap, uint8_t b0, uint8_t b1, uint8_t b2) {
+  r3k_lv2::AtomSequence* seq = s->midiOut;
+  const uint32_t evSize = uint32_t(sizeof(r3k_lv2::AtomEvent)) + 3u;
+  const uint32_t used = uint32_t(sizeof(r3k_lv2::Atom)) + seq->atom.size;
+  if (used + r3k_lv2::pad8(evSize) > cap) return false;
+  auto* ev = reinterpret_cast<r3k_lv2::AtomEvent*>(reinterpret_cast<uint8_t*>(seq) + used);
+  ev->frames = 0; ev->body.size = 3; ev->body.type = s->uMidi;
+  uint8_t* d = reinterpret_cast<uint8_t*>(ev + 1); d[0] = b0; d[1] = b1; d[2] = b2;
+  seq->atom.size += r3k_lv2::pad8(evSize);
+  return true;
+}
+
+void runMidi(Inst* s) {
+  // Resync request on MIDI in: any CC 26 on channel 1.
+  if (s->midiIn && s->uMidi) {
+    const uint8_t* p = reinterpret_cast<const uint8_t*>(&s->midiIn->body);
+    const uint8_t* end = p + s->midiIn->atom.size;
+    p += sizeof(r3k_lv2::AtomSequenceBody);
+    while (p + sizeof(r3k_lv2::AtomEvent) <= end) {
+      const auto* ev = reinterpret_cast<const r3k_lv2::AtomEvent*>(p);
+      const uint8_t* d = reinterpret_cast<const uint8_t*>(ev + 1);
+      if (ev->body.type == s->uMidi && ev->body.size >= 3 && d[0] == 0xB0 && d[1] == kResyncCc) s->dump = true;
+      p += sizeof(r3k_lv2::AtomEvent) + r3k_lv2::pad8(ev->body.size);
+    }
+  }
+  if (!s->midiOut) return;
+  const uint32_t cap = s->midiOut->atom.size;  // the host puts the buffer capacity here
+  s->midiOut->atom.type = s->uSeq; s->midiOut->atom.size = sizeof(r3k_lv2::AtomSequenceBody);
+  s->midiOut->body.unit = 0; s->midiOut->body.pad = 0;
+  if (!s->uMidi || cap < sizeof(r3k_lv2::AtomSequence)) return;
+  const bool dump = s->dump; s->dump = false;
+  for (int i = 0; i < kNumCc; ++i) {
+    const CcMap& m = kCc[i];
+    const float* src = s->ctl[m.port];
+    if (!src) continue;
+    const int v = ccValue(m, *src);
+    if (!dump && v == s->lastSent[i]) continue;
+    if (!dump && !m.instant && s->clock - s->lastSentAt[i] < s->minGap) continue;  // sent on a later block
+    bool ok = m.fine ? putMidi(s, cap, 0xB0, uint8_t(m.cc), uint8_t(v >> 7)) && putMidi(s, cap, 0xB0, uint8_t(m.cc + 32), uint8_t(v & 127))
+                     : putMidi(s, cap, 0xB0, uint8_t(m.cc), uint8_t(v));
+    if (!ok) { s->dump = s->dump || dump; break; }  // buffer full: try again next block
+    s->lastSent[i] = v; s->lastSentAt[i] = s->clock;
+  }
+}
+
+LV2_Handle instantiate(const LV2_Descriptor*, double sr, const char*, const LV2_Feature* const* features) {
+  auto* s = new Inst(); s->sh.prepare(sr);
+  for (int i = 0; i < kNumCc; ++i) s->lastSent[i] = -1;
+  s->minGap = std::max<int64_t>(1, int64_t(sr * kCcMinGapSec));
+  for (int i = 0; features && features[i]; ++i) {
+    if (std::strcmp(features[i]->URI, r3k_lv2::kUridMapUri) == 0 && features[i]->data) {
+      auto* m = static_cast<const r3k_lv2::UridMap*>(features[i]->data);
+      s->uMidi = m->map(m->handle, r3k_lv2::kMidiEventUri);
+      s->uSeq = m->map(m->handle, r3k_lv2::kSequenceUri);
+    }
+  }
+  return s;
 }
 void connectPort(LV2_Handle h, uint32_t port, void* d) {
   auto* s = static_cast<Inst*>(h);
@@ -838,10 +946,17 @@ void connectPort(LV2_Handle h, uint32_t port, void* d) {
     case 11: s->buf = static_cast<const float*>(d); break;
     case 12: s->up = static_cast<const float*>(d); break;
     case 13: s->down = static_cast<const float*>(d); break;
+    case 14: s->remote = static_cast<const float*>(d); break;
+    case 15: s->midiIn = static_cast<const r3k_lv2::AtomSequence*>(d); break;
+    case 16: s->midiOut = static_cast<r3k_lv2::AtomSequence*>(d); break;
     default: break;
   }
+  if (port >= 2 && port <= 13) s->ctl[port] = static_cast<const float*>(d);
 }
-void activate(LV2_Handle h) { static_cast<Inst*>(h)->sh.hardReset(); }
+void activate(LV2_Handle h) {
+  auto* s = static_cast<Inst*>(h);
+  s->sh.hardReset(); s->dump = true; s->remoteIdle = false;
+}
 void run(LV2_Handle h, uint32_t n) {
   auto* s = static_cast<Inst*>(h);
   if (!s->in || !s->out || n == 0) return;
@@ -857,8 +972,14 @@ void run(LV2_Handle h, uint32_t n) {
   if (s->glideMode) s->p.glideMode = (*s->glideMode >= 0.5f);
   bool u = s->up && (*s->up >= 0.5f), d = s->down && (*s->down >= 0.5f);
   s->p.glide = (u && !d) ? Glide::Up : (d && !u) ? Glide::Down : Glide::None;
+  s->p.remote = s->remote && (*s->remote >= 0.5f);
+  runMidi(s);
+  s->clock += n;
   s->sh.setParams(s->p);
   if (s->out != s->in) std::memcpy(s->out, s->in, size_t(n) * sizeof(float));
+  // Remote: once the shifter has faded out, skip all processing and pass the input through.
+  if (s->p.remote && !s->sh.isRunning()) { s->remoteIdle = true; return; }
+  if (s->remoteIdle) { s->sh.hardReset(); s->remoteIdle = false; }  // old history is stale
   s->sh.process(s->out, int(n));
 }
 void deactivate(LV2_Handle) {}

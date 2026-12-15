@@ -16,6 +16,8 @@ jobs:
       - name: ricochet3k.mk matches src/
         run: python3 tools/build.py --check
       - run: python3 tests/check_recipe.py
+      - name: MIDI out, resync and Remote
+        run: tests/midi_test.sh
       - name: Render face and manual
         run: |
           python3 tools/render_face.py
