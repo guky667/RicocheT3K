@@ -1,6 +1,6 @@
 # Tests
 
-Two checks, both run by GitHub Actions on every pull request (see `.github/workflows/tests.yml`).
+Three checks, all run by GitHub Actions on every pull request (see `.github/workflows/tests.yml`).
 
 ## Recipe check
 
@@ -16,6 +16,14 @@ Parses every TTL in `ricochet3k.mk` and checks that:
 - the C++ has no stray `$` for make to eat
 
 Needs `rdflib`.
+
+## MIDI test
+
+```
+tests/midi_test.sh
+```
+
+Builds the engine from `ricochet3k.mk` and checks the MIDI side: the full dump on load, the CC map and 14-bit values, that nothing is sent while nothing changes, the 10 ms rate limit, footswitches being sent at once, the CC 26 resync request, and that Remote passes audio straight through and shifting resumes cleanly afterwards.
 
 ## Null test
 

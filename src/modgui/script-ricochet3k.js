@@ -2,7 +2,7 @@ function (event, funcs) {
   var root = event && event.icon ? (event.icon[0] || event.icon) : null;
   if (!root) return;
   var state = root.__r3k || (root.__r3k = {
-    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0 },
+    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0, remote: 0 },
     lt: 0,
     held: null,
     bound: false,
@@ -27,6 +27,9 @@ function (event, funcs) {
     setClass(togStep, 'off', !st.step);
     setClass(togGlide, 'on', !!st.glide);
     setClass(togGlide, 'off', !st.glide);
+    var togRemote = root.querySelector('[mod-port-symbol="remote"]');
+    setClass(togRemote, 'on', !!st.remote);
+    setClass(togRemote, 'off', !st.remote);
     var ui = root.querySelector('.r3k-ui');
     setClass(ui, 'r3k-gl-off', !st.glide);
     setClass(ui, 'r3k-gl-on', !!st.glide);

@@ -1,12 +1,15 @@
+@prefix atom: <http://lv2plug.in/ns/ext/atom#> .
 @prefix doap: <http://usefulinc.com/ns/doap#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix midi: <http://lv2plug.in/ns/ext/midi#> .
 @prefix mod: <http://moddevices.com/ns/mod#> .
 @prefix pg: <http://lv2plug.in/ns/ext/port-groups#> .
 @prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 
 <urn:guky667:ricochet3k>
   a lv2:Plugin , lv2:PitchPlugin ;
@@ -15,9 +18,9 @@
   mod:label "RicocheT3K" ;
   doap:license <http://opensource.org/licenses/MIT> ;
   doap:maintainer [ foaf:name "guky667, Gemini & Claude" ; foaf:homepage <https://mod.audio> ] ;
-  rdfs:comment "Low-latency mono TD-PSOLA pitch shifter with two blendable pitches, quantized STEP and momentary Glide modes." ;
-  lv2:minorVersion 4 ; lv2:microVersion 2 ;
-  lv2:optionalFeature lv2:hardRTCapable ;
+  rdfs:comment "Low-latency mono TD-PSOLA pitch shifter with two blendable pitches, quantized STEP and momentary Glide modes. Sends every control as MIDI CC, and has a Remote mode that turns it into a controller for another RicocheT3K." ;
+  lv2:minorVersion 4 ; lv2:microVersion 3 ;
+  lv2:optionalFeature lv2:hardRTCapable , urid:map ;
   lv2:port [
     a lv2:InputPort , lv2:AudioPort ; lv2:index 0 ; lv2:symbol "in" ; lv2:name "Audio In"
   ] , [
@@ -80,6 +83,19 @@
     a lv2:InputPort , lv2:ControlPort ; lv2:index 13 ; lv2:symbol "glide_down" ; pg:group <urn:guky667:ricochet3k#g_glide> ; lv2:name "Glide Down" ;
     lv2:portProperty lv2:integer , lv2:toggled , mod:preferMomentaryOnByDefault ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 14 ; lv2:symbol "remote" ; pg:group <urn:guky667:ricochet3k#g_settings> ; lv2:name "Remote" ;
+    rdfs:comment "Remote mode: no pitch shifting, the audio passes straight through and the plugin only sends its controls as MIDI CC (to drive another RicocheT3K)." ;
+    lv2:portProperty lv2:integer , lv2:toggled ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , atom:AtomPort ; lv2:index 15 ; lv2:symbol "midi_in" ; lv2:name "MIDI In" ;
+    rdfs:comment "Listens for the resync request (CC 26 on channel 1), which makes the plugin send every control again." ;
+    atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent
+  ] , [
+    a lv2:OutputPort , atom:AtomPort ; lv2:index 16 ; lv2:symbol "midi_out" ; lv2:name "MIDI Out" ;
+    rdfs:comment "Every control as MIDI CC on channel 1, sent whenever a value changes." ;
+    atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent
   ] .
 
 <urn:guky667:ricochet3k#g_shift> a pg:InputGroup ; lv2:index 0 ; lv2:symbol "g_shift" ; lv2:name "Shift" .

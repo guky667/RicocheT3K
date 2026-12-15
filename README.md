@@ -12,9 +12,10 @@ A low-latency mono pitch shifter for MOD devices, with two blendable pitches, ST
 - **Glide curve:** shape the bend from slow-start to fast-start, with a live curve display on the pedal
 - **Tone crossover:** keeps pick attack and string sheen natural by leaving the top end unshifted
 - **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
+- **MIDI out:** every control goes out as a CC (14-bit for the fine ones) whenever it changes, and a **Remote** switch turns the pedal into a pure controller for another RicocheT3K
 - **Six factory presets** and a PDF manual built in
 
-Version **4.2**. Builds for the MOD Dwarf, Duo and Duo X.
+Version **4.3**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Files
 
@@ -94,6 +95,13 @@ Try it in your browser: **https://guky667.github.io/RicocheT3K/**
 Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
 
 ## Changelog
+
+**4.3**
+- MIDI out: every control is sent as a CC on channel 1 whenever its value changes, whatever changed it (web UI, Dwarf knobs and footswitches, snapshots, MIDI learn). All values go out once when the pedalboard loads. Pitch 1, Pitch 2, Rise, Fall and Tone also send 14-bit fine values (CC + 32). The CC map is in the manual.
+- MIDI in: CC 26 asks the plugin to send every control again (for a device that starts up after the Dwarf).
+- Remote switch (REMOTE badge in the header): no shifting, the audio passes straight through and the plugin only sends MIDI, so it costs almost no CPU.
+- New ports go at the end (remote, MIDI In, MIDI Out), so existing pedalboards and presets keep working. Presets don't touch Remote.
+- Sound check: with Remote off, the audio matches 4.2 bit for bit in all 56 test cases. A new MIDI test checks the CC map, the 10 ms rate limit, resync and Remote.
 
 **4.2**
 - Mix works in Glide mode again, with the same meaning as in Active: it sets where the glide lands. 100% is the classic glide (one voice), 50% keeps Pitch 1 and bends a second voice out on your curve, and 0% mutes the glide. At rest you only hear Pitch 1 on one voice, so there's no phasing and no extra CPU. On an expression pedal, Mix becomes a whammy depth control.
