@@ -55,7 +55,7 @@ constexpr double kSearchLeadMs = 4.0, kSearchLeadLongMs = 16.0;
 constexpr double kUpshiftShare = 0.5, kSearchKeep = 0.1, kSearchKeepSamples = 20.0;
 constexpr float kToneMinHz = 1000.0f, kToneMaxHz = 20000.0f, kToneOffHz = 19950.0f;
 constexpr int kMaxSt = 24, kHistCells = 50, kHistSkip = 5, kSubBlock = 16;
-constexpr int kWinMinMs = 12, kWinMaxMs = 48, kDefWin = 24;  // Buffer port, whole ms
+constexpr int kWinMinMs = 12, kWinMaxMs = 48, kDefWin = 23;  // Buffer port, whole ms
 
 template <typename T> inline T clampV(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 enum class Glide { None = 0, Up = 1, Down = -1 };

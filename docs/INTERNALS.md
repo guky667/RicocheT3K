@@ -128,7 +128,7 @@ Control values are read once per audio block, rounded to the steps below, and pa
 | 8 | step | toggle | Rounds both pitches and the glide to whole semitones |
 | 9 | glide | toggle | Active or Glide voice roles (table above) |
 | 10 | tone | 1000 to 20000 Hz, 100 | Crossover frequency; off at 19950 Hz and up |
-| 11 | buffer | 12 to 48 ms in 1 ms steps, default 24 | Maximum delay, so how often splices happen and how long the search window can be |
+| 11 | buffer | 12 to 48 ms in 1 ms steps, default 23 | Maximum delay, so how often splices happen and how long the search window can be |
 | 12, 13 | glide\_up, glide\_down | momentary | Drive the glide toward 1; both held at once glides back |
 
 Port 0 is the audio in, port 1 Out L (Pitch 1), port 17 Out R (Pitch 2). Ports 14 to 16 are Remote, MIDI In and MIDI Out.

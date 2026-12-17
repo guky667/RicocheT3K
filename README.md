@@ -55,7 +55,7 @@ After updating to a newer version, remove the plugin from your pedalboard and ad
 | **Settings** | Step / Float | toggle | STEP rounds both pitches to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
 | | Active / Glide | toggle | ACTIVE (top) is always shifted, blended by Mix. GLIDE (bottom) is shifted by Pitch 1 and glides while Up or Down is held |
 | | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
-| | Buffer | 12–48 ms, 1 ms steps (default 24) | Shifter window. Shorter is tighter, longer is smoother on low notes |
+| | Buffer | 12–48 ms, 1 ms steps (default 23) | Shifter window. Shorter is tighter, longer is smoother on low notes |
 
 The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
 
@@ -88,7 +88,7 @@ The left footswitch flips between the pages.
 | ~12 Bitter | −6 | 50% | +6 | Shifted octave |
 | /24 Strand | 0 | 50% | +24 | GLIDE mode (harmony bend), FLOAT, Curve −25% |
 
-All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 24 ms, and STEP unless noted. Presets don't change the glide footswitches; /24 Strand needs Up and Down assigned to footswitches.
+All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 23 ms, and STEP unless noted. Presets don't change the glide footswitches; /24 Strand needs Up and Down assigned to footswitches.
 
 ## Interactive glide curve guide
 
@@ -101,7 +101,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **4.4**
 - Two outputs: Out L carries Pitch 1 and Out R carries Pitch 2, each at its Mix share, so both together are exactly the old mono sound. Mix works as before. In Glide mode Out L holds Pitch 1 and Out R carries the glide. The new output port goes at the end; existing connections to the old output now carry Pitch 1's share.
 - Glide targets are measured from your original pitch, like Pitch 1 and Pitch 2 in Active: Up glides from Pitch 1 to +|Pitch 2|, Down to −|Pitch 2|. With Pitch 2 at 0 both glide back to the original pitch.
-- Buffer is a plain number from 12 to 48 ms in 1 ms steps (default 24) instead of a 20–60 ms list. Presets use 24 ms. Saved pedalboards store the old list position, so set Buffer again on those. MIDI CC 23 now covers 12–48 ms.
+- Buffer is a plain number from 12 to 48 ms in 1 ms steps (default 23) instead of a 20–60 ms list. Presets use 23 ms (the steadiest setting for +24 on the low A string). Saved pedalboards store the old list position, so set Buffer again on those. MIDI CC 23 now covers 12–48 ms.
 - Sound check: in Active mode the audio matches 4.3 bit for bit in all test cases at the same Buffer. The new stereo test checks that L + R equals the mono output in every case, with identical splices.
 
 **4.3**
