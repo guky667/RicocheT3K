@@ -28,7 +28,7 @@ struct Rig {
     uMidi = mapUri(nullptr, r3k_lv2::kMidiEventUri); uSeq = mapUri(nullptr, r3k_lv2::kSequenceUri);
     // defaults from the TTL
     ctl[2] = 0; ctl[3] = 0; ctl[4] = 0; ctl[5] = 150; ctl[6] = 0; ctl[7] = 150; ctl[8] = 1; ctl[9] = 0;
-    ctl[10] = 4000; ctl[11] = 1; ctl[12] = 0; ctl[13] = 0; ctl[14] = 0;
+    ctl[10] = 4000; ctl[11] = 24; ctl[12] = 0; ctl[13] = 0; ctl[14] = 0;
     D->connect_port(h, 0, in); D->connect_port(h, 1, out);
     for (int p = 2; p <= 14; ++p) D->connect_port(h, uint32_t(p), &ctl[p]);
     D->connect_port(h, 15, midiIn); D->connect_port(h, 16, midiOut);
@@ -75,7 +75,7 @@ int main() {
   CHECK(fine(e, 14) == 8192, "Pitch 1 = 0 st should be 8192 (centre of 14-bit), got %d", fine(e, 14));
   CHECK(find(e, 20) == 127 && find(e, 21) == 0, "STEP on / GLIDE off");
   CHECK(fine(e, 22) == int(std::lround(3000.0 / 19000.0 * 16383)), "Tone 4000 Hz");
-  CHECK(find(e, 23) == int(std::lround(0.1 * 127)), "Buffer step 1");
+  CHECK(find(e, 23) == int(std::lround((24.0 - 12.0) / 36.0 * 127)), "Buffer 24 ms");
   CHECK(r.block().empty(), "no messages when nothing changes");
 
   r.blocks(8);  // let the 10 ms gap after the dump pass

@@ -60,7 +60,6 @@ EXAMPLES = [(-100, 'Dive bomb', 'Hangs near the original note, then snaps to the
             (0, 'Even sweep', 'Constant speed. The plain glide.'),
             (50, 'Quick lift', 'Jumps ahead early, then eases into the note.'),
             (100, 'Whammy snap', 'Most of the move happens at once, then it settles.')]
-BUFFER_MS = ['20', '24', '28', '32', '36', '40', '44', '48', '52', '56', '60']
 COLUMNS = ['pitch', 'mix', 'pitch2', 'step', 'glide', 'rise', 'curve', 'fall', 'tone', 'buffer']
 
 
@@ -77,7 +76,7 @@ def cell(v, k):
     if k in ('rise', 'fall'): return '%g ms' % x
     if k == 'curve': return sign(x) + '%g%%' % abs(x)
     if k == 'tone': return '%g Hz' % x
-    if k == 'buffer': return BUFFER_MS[int(x)] + ' ms'
+    if k == 'buffer': return f'{int(x)} ms'
 
 
 def html():

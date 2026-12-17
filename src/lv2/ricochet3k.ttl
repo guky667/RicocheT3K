@@ -19,12 +19,12 @@
   doap:license <http://opensource.org/licenses/MIT> ;
   doap:maintainer [ foaf:name "guky667, Gemini & Claude" ; foaf:homepage <https://mod.audio> ] ;
   rdfs:comment "Low-latency mono TD-PSOLA pitch shifter with two blendable pitches, quantized STEP and momentary Glide modes. Sends every control as MIDI CC, and has a Remote mode that turns it into a controller for another RicocheT3K." ;
-  lv2:minorVersion 4 ; lv2:microVersion 3 ;
+  lv2:minorVersion 4 ; lv2:microVersion 4 ;
   lv2:optionalFeature lv2:hardRTCapable , urid:map ;
   lv2:port [
     a lv2:InputPort , lv2:AudioPort ; lv2:index 0 ; lv2:symbol "in" ; lv2:name "Audio In"
   ] , [
-    a lv2:OutputPort , lv2:AudioPort ; lv2:index 1 ; lv2:symbol "out" ; lv2:name "Audio Out"
+    a lv2:OutputPort , lv2:AudioPort ; lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out L (Pitch 1)"
   ] , [
     a lv2:InputPort , lv2:ControlPort ; lv2:index 2 ; lv2:symbol "pitch" ; pg:group <urn:guky667:ricochet3k#g_shift> ; lv2:name "Pitch 1" ;
     lv2:default 0.0 ; lv2:minimum -24.0 ; lv2:maximum 24.0 ;
@@ -63,18 +63,8 @@
     units:unit [ a units:Unit ; rdfs:label "hertz" ; units:symbol "Hz" ; units:render "%.0f Hz" ]
   ] , [
     a lv2:InputPort , lv2:ControlPort ; lv2:index 11 ; lv2:symbol "buffer" ; pg:group <urn:guky667:ricochet3k#g_settings> ; lv2:name "Buffer" ;
-    lv2:portProperty lv2:integer , lv2:enumeration ; lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 10 ;
-    lv2:scalePoint [ rdfs:label "20 ms" ; rdf:value 0 ] ;
-    lv2:scalePoint [ rdfs:label "24 ms" ; rdf:value 1 ] ;
-    lv2:scalePoint [ rdfs:label "28 ms" ; rdf:value 2 ] ;
-    lv2:scalePoint [ rdfs:label "32 ms" ; rdf:value 3 ] ;
-    lv2:scalePoint [ rdfs:label "36 ms" ; rdf:value 4 ] ;
-    lv2:scalePoint [ rdfs:label "40 ms" ; rdf:value 5 ] ;
-    lv2:scalePoint [ rdfs:label "44 ms" ; rdf:value 6 ] ;
-    lv2:scalePoint [ rdfs:label "48 ms" ; rdf:value 7 ] ;
-    lv2:scalePoint [ rdfs:label "52 ms" ; rdf:value 8 ] ;
-    lv2:scalePoint [ rdfs:label "56 ms" ; rdf:value 9 ] ;
-    lv2:scalePoint [ rdfs:label "60 ms" ; rdf:value 10 ]
+    lv2:portProperty lv2:integer ; lv2:default 24 ; lv2:minimum 12 ; lv2:maximum 48 ;
+    units:unit [ a units:Unit ; rdfs:label "milliseconds" ; units:symbol "ms" ; units:render "%d ms" ]
   ] , [
     a lv2:InputPort , lv2:ControlPort ; lv2:index 12 ; lv2:symbol "glide_up" ; pg:group <urn:guky667:ricochet3k#g_glide> ; lv2:name "Glide Up" ;
     lv2:portProperty lv2:integer , lv2:toggled , mod:preferMomentaryOnByDefault ;
@@ -96,6 +86,8 @@
     a lv2:OutputPort , atom:AtomPort ; lv2:index 16 ; lv2:symbol "midi_out" ; lv2:name "MIDI Out" ;
     rdfs:comment "Every control as MIDI CC on channel 1, sent whenever a value changes." ;
     atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent
+  ] , [
+    a lv2:OutputPort , lv2:AudioPort ; lv2:index 17 ; lv2:symbol "out_r" ; lv2:name "Out R (Pitch 2)"
   ] .
 
 <urn:guky667:ricochet3k#g_shift> a pg:InputGroup ; lv2:index 0 ; lv2:symbol "g_shift" ; lv2:name "Shift" .

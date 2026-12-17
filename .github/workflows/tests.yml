@@ -47,4 +47,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lv2-dev g++-aarch64-linux-gnu qemu-user python3-numpy
-      - run: tests/run.sh origin/${{ github.base_ref || 'main' }} --arm
+      - name: Stereo L + R equals mono (same splices), silent sides at Mix 0 / 100
+        run: tests/run.sh --stereo --arm
+      - name: Null test against the base branch (expected to fail only when a change is meant to change the sound)
+        run: tests/run.sh origin/${{ github.base_ref || 'main' }} --arm

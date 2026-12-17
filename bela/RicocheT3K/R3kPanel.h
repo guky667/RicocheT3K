@@ -186,7 +186,7 @@ class Panel {
         if (st.val[kTone] >= 19950.0f) std::snprintf(v.big, sizeof v.big, "FULL");
         else { std::snprintf(v.big, sizeof v.big, "%.1f", st.val[kTone] / 1000.0f); std::snprintf(v.unit, sizeof v.unit, "KHZ"); }
         break;
-      case kBuffer: std::snprintf(v.big, sizeof v.big, "%ld", 20 + 4 * std::lround(st.val[kBuffer])); std::snprintf(v.unit, sizeof v.unit, "MS"); break;
+      case kBuffer: std::snprintf(v.big, sizeof v.big, "%ld", std::lround(st.val[kBuffer])); std::snprintf(v.unit, sizeof v.unit, "MS"); break;
       case kStep:
         std::snprintf(v.big, sizeof v.big, step ? "1" : "0");
         if (!step) std::snprintf(v.small, sizeof v.small, ".1");
