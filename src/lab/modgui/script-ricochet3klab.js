@@ -2,7 +2,7 @@ function (event, funcs) {
   var root = event && event.icon ? (event.icon[0] || event.icon) : null;
   if (!root) return;
   var state = root.__r3k || (root.__r3k = {
-    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0, remote: 0, tracked: 0, autobuf: 0 },
+    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0, remote: 0, tracked: 0, autobuf: 0, splice: 0 },
     lt: 0,
     held: null,
     bound: false,
@@ -30,6 +30,11 @@ function (event, funcs) {
     var togRemote = root.querySelector('[mod-port-symbol="remote"]');
     setClass(togRemote, 'on', !!st.remote);
     setClass(togRemote, 'off', !st.remote);
+    var cyc = root.querySelector('[r-cyc="splice"]');
+    if (cyc) {
+      cyc.textContent = ['SMART', 'BLIND', 'RAW'][st.splice] || 'SMART';
+      setClass(cyc, 'on', st.splice === 0); setClass(cyc, 's1', st.splice === 1); setClass(cyc, 's2', st.splice === 2);
+    }
     ['tracked', 'autobuf'].forEach(function (s) {
       var t = root.querySelector('[mod-port-symbol="' + s + '"]');
       setClass(t, 'on', !!st[s]); setClass(t, 'off', !st[s]);
@@ -56,6 +61,8 @@ function (event, funcs) {
     var n = Number(val);
     if (!el || isNaN(n)) return;
     if (sym === 'buf_now') el.textContent = Math.round(n) + ' ms';
+    else if (sym === 'splice_rate') el.textContent = Math.round(n) + '/s';
+    else if (sym === 'match') el.textContent = Math.round(n) + '%';
     else if (n <= 0) el.textContent = '\u2013';
     else {
       var m = Math.round(69 + 12 * Math.log(n / 440) / Math.LN2);
@@ -64,7 +71,8 @@ function (event, funcs) {
   }
 
   function applyPort(sym, val) {
-    if (sym === 'note_hz' || sym === 'buf_now') { applyOut(sym, val); return; }
+    if (sym === 'note_hz' || sym === 'buf_now' || sym === 'splice_rate' || sym === 'match') { applyOut(sym, val); return; }
+    if (sym === 'splice') { var sv = Math.round(Number(val)); if (!isNaN(sv)) st.splice = Math.max(0, Math.min(2, sv)); return; }
     if (!st.hasOwnProperty(sym)) return;
     var num = Number(val);
     if (!isNaN(num)) st[sym] = num >= 0.5 ? 1 : 0;
@@ -212,6 +220,12 @@ function (event, funcs) {
           }, false);
         })(switches[j]);
       }
+      var cy = root.querySelector('[r-cyc="splice"]');
+      if (cy) cy.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        st.splice = (st.splice + 1) % 3; sync();
+        if (state.setPort) state.setPort('splice', st.splice);
+      }, false);
       var onWinRel = function () {
         if (!document.body.contains(root)) return;
         if (state.held) setMomentary(state.held, 0);

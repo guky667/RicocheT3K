@@ -207,6 +207,7 @@ struct PitchShift {
     float st = 0, st2 = 0, rise = 150, fall = 150, tone = 0, mix = 0, curve = 0;
     bool step = true, glideMode = false, remote = false; Glide glide = Glide::None; int win = kDefWin;
     bool hint = false, autoBuf = false;  // experimental: Tracked search, Auto buffer (both off = classic)
+    int splice = 0;  // experimental: 0 smart (search), 1 blind (fixed jump + crossfade), 2 raw (fixed jump, hard cut)
   };
 
   double sr = 48000;
@@ -230,6 +231,7 @@ struct PitchShift {
   std::array<float, kDetN> det{}; int detPos = 0, detFill = 0, detPhase = 0, detDec = 4, detHop = 0; float detAcc = 0;
   LR4 detLp;  // ~1 kHz low-pass before the tracker's decimation, so upper harmonics don't alias
   float period = 0, conf = 0; bool winPending = false;
+  int64_t statSplices = 0; double statNcc = 0.0, blindN = 0.0;  // debug counters (lab readouts), never affect the sound
   int winNow = kDefWin, autoMs = kDefWin, autoWant = 0, autoStable = 0;
   std::array<double, kDetMaxLag + 1> yd{}; std::array<float, kDetW + kDetMaxLag> detLin{};
   std::array<float, kHistCells> minH{}, maxH{};
@@ -325,7 +327,7 @@ struct PitchShift {
 
   void setParams(const Params& np) {
     int w = clampV(np.win, kWinMinMs, kWinMaxMs);
-    p.hint = np.hint; p.autoBuf = np.autoBuf;
+    p.hint = np.hint; p.autoBuf = np.autoBuf; p.splice = clampV(np.splice, 0, 2);
     p.win = w;
     int eff = p.autoBuf ? std::min(autoMs, w) : w;
     if (eff != winNow) { winNow = eff; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
@@ -532,6 +534,22 @@ struct PitchShift {
   bool available(int d) const { return v->sc.now0 - d <= written; }
 
   void beginSearch(int lo, int hi, int lead) {
+    if (p.splice != 0) {  // Blind / Raw: no search, jump straight to the far end of the window
+      v->sc = Search{};
+      v->sc.now0 = written - 1; v->sc.a0 = int64_t(std::floor(v->rA));
+      v->sc.lo = lo; v->sc.hi = std::max(lo, hi); v->sc.ratio0 = v->ratio;
+      v->sc.bestD = v->ratio < 1.0 ? v->sc.lo : v->sc.hi; v->sc.bestN = 0.0;
+      v->sc.jump = (v->sc.now0 - v->sc.bestD) - v->sc.a0;
+      v->sc.ready = true;
+      // For the Match readout only: how well this blind jump happens to line up.
+      const float* x = ring.winEnd(v->sc.a0, corrLen);
+      std::copy(x, x + corrLen, v->ref.begin());
+      v->refXX = 0.0;
+      for (int i = 0; i < corrLen; ++i) v->refXX += double(x[i]) * x[i];
+      v->enFine.invalidate();
+      blindN = available(v->sc.bestD) ? nccAt(v->sc.now0 - v->sc.bestD) : 0.0;
+      return;
+    }
     v->sc.active = true; v->sc.ready = false; v->sc.refining = false;
     v->enFine.invalidate(); v->enDec.invalidate();
     v->sc.now0 = written - 1; v->sc.a0 = int64_t(std::floor(v->rA));
@@ -686,8 +704,10 @@ struct PitchShift {
 
   void startFade(int64_t jump, int len) {
     v->sc.ready = false;
+    if (p.splice == 2) len = 1;  // Raw: hard cut
     double dest = double(written - 1) - (v->rA + double(jump));
     if (dest < 2.0 || dest > double(ring.sz) - 8.0) return;
+    ++statSplices; statNcc += clampV(p.splice ? blindN : v->sc.bestN, 0.0, 1.0);
     v->rB = v->rA + double(jump); v->fading = true;
     v->fadeLeft = std::max(1, len);
     double step = kPi / double(v->fadeLeft);
@@ -742,7 +762,7 @@ struct PitchShift {
     const double r = V.r, drift = V.drift;
     double del = double(now) - V.rA;
     if (!V.fading) {
-      if (!V.gliding && onset && now - V.lastOnset > refrac && del > V.lLo + oSpan) {
+      if (!V.gliding && p.splice == 0 && onset && now - V.lastOnset > refrac && del > V.lLo + oSpan) {
         V.lastOnset = now;
         beginSearch(V.lLo, std::min(V.lLo + oSpan, dMax), 0);
         stepSearchSample();
@@ -992,6 +1012,8 @@ struct Inst {
   const float* ctl[14] = {};  // control ports 2..13 by index, for MIDI out
   const float* remote = nullptr;
   const float *hintP = nullptr, *autoP = nullptr; float *pitchOut = nullptr, *bufOut = nullptr;  // lab ports 18-21
+  const float* spliceP = nullptr; float *rateOut = nullptr, *matchOut = nullptr;  // lab ports 22-24
+  int64_t statClock = 0, statLast = 0; double statNccLast = 0.0;
   const r3k_lv2::AtomSequence* midiIn = nullptr;
   r3k_lv2::AtomSequence* midiOut = nullptr;
   uint32_t uMidi = 0, uSeq = 0;
@@ -1090,6 +1112,9 @@ void connectPort(LV2_Handle h, uint32_t port, void* d) {
     case 19: s->autoP = static_cast<const float*>(d); break;
     case 20: s->pitchOut = static_cast<float*>(d); break;
     case 21: s->bufOut = static_cast<float*>(d); break;
+    case 22: s->spliceP = static_cast<const float*>(d); break;
+    case 23: s->rateOut = static_cast<float*>(d); break;
+    case 24: s->matchOut = static_cast<float*>(d); break;
     default: break;
   }
   if (port >= 2 && port <= 13) s->ctl[port] = static_cast<const float*>(d);
@@ -1116,6 +1141,7 @@ void run(LV2_Handle h, uint32_t n) {
   s->p.remote = s->remote && (*s->remote >= 0.5f);
   s->p.hint = s->hintP && (*s->hintP >= 0.5f);
   s->p.autoBuf = s->autoP && (*s->autoP >= 0.5f);
+  s->p.splice = s->spliceP ? int(std::lround(*s->spliceP)) : 0;
   runMidi(s);
   s->clock += n;
   s->sh.setParams(s->p);
@@ -1130,6 +1156,15 @@ void run(LV2_Handle h, uint32_t n) {
   s->sh.process(s->out, s->outR, int(n));
   if (s->pitchOut) *s->pitchOut = s->sh.period > 0.0f ? float(s->sh.sr / double(s->sh.period)) : 0.0f;
   if (s->bufOut) *s->bufOut = float(s->sh.winNow);
+  // Splices per second and their average match (NCC, %), over the last ~0.5 s.
+  s->statClock += n;
+  if (s->statClock >= int64_t(s->sh.sr * 0.5)) {
+    int64_t k = s->sh.statSplices - s->statLast;
+    double sumN = s->sh.statNcc - s->statNccLast;
+    if (s->rateOut) *s->rateOut = float(double(k) * s->sh.sr / double(s->statClock));
+    if (s->matchOut) *s->matchOut = k > 0 ? float(100.0 * sumN / double(k)) : 0.0f;
+    s->statLast = s->sh.statSplices; s->statNccLast = s->sh.statNcc; s->statClock = 0;
+  }
 }
 void deactivate(LV2_Handle) {}
 void cleanup(LV2_Handle h) { delete static_cast<Inst*>(h); }

@@ -1,10 +1,10 @@
 .mod-pedal-settings:has([mod-port-symbol="pitch2"]):has([mod-port-symbol="glide_up"]):has([mod-port-symbol="curve"]):has([mod-port-symbol="buffer"]):has([mod-port-symbol="autobuf"]){--group-0-color:#ff6666;--group-1-color:#ffff66;--group-2-color:#b4b9c1}
-.mod-pedal.r3klab{{{cns}}}{position:relative;width:320px;height:606px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);box-shadow:0 8px 22px rgba(0,0,0,.65);user-select:none;-webkit-user-select:none}
+.mod-pedal.r3klab{{{cns}}}{position:relative;width:320px;height:660px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);box-shadow:0 8px 22px rgba(0,0,0,.65);user-select:none;-webkit-user-select:none}
 .mod-pedal.r3klab{{{cns}}} *{box-sizing:border-box}
 .mod-pedal.r3klab{{{cns}}} .r3k-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:0}
 .mod-pedal.r3klab{{{cns}}} .mod-drag-handle{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1}
 .mod-pedal.r3klab{{{cns}}} .mod-pedal-input,.mod-pedal.r3klab{{{cns}}} .mod-pedal-output{top:245px}
-.mod-pedal.r3klab{{{cns}}} .r3k-ui{position:relative;width:320px;height:606px;padding:12px 12px 14px;z-index:2;pointer-events:none;display:flex;flex-direction:column}
+.mod-pedal.r3klab{{{cns}}} .r3k-ui{position:relative;width:320px;height:660px;padding:12px 12px 14px;z-index:2;pointer-events:none;display:flex;flex-direction:column}
 .mod-pedal.r3klab{{{cns}}} .r3k-hd{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;margin-bottom:10px}
 .mod-pedal.r3klab{{{cns}}} .r3k-hd b{font-size:15px;letter-spacing:2px;color:#7d6bff;text-shadow:0 0 8px rgba(125,107,255,.35)}
 .mod-pedal.r3klab{{{cns}}} .r3k-hd span{font-size:9px;letter-spacing:1.4px;color:rgba(200,206,216,.65);text-transform:uppercase}
@@ -51,9 +51,13 @@
 .mod-pedal.r3klab{{{cns}}} .r3k-fs:active,.mod-pedal.r3klab{{{cns}}} .r3k-fs.on{background-position:0 -56px}
 
 .mod-pedal.r3klab{{{cns}}} .r3k-hd b em{font-style:normal;font-size:9px;letter-spacing:1.5px;margin-left:5px;padding:1px 4px;border-radius:3px;color:#101114;background:#97ff38;vertical-align:3px;text-shadow:none}
-.mod-pedal.r3klab{{{cns}}} .r3k-lab{display:flex;align-items:center;justify-content:space-between;margin:12px 6px 0;padding:6px 8px;border-radius:6px;background:rgba(125,107,255,.08);border:1px solid rgba(125,107,255,.3)}
-.mod-pedal.r3klab{{{cns}}} .r3k-pill{font-size:8px;font-weight:700;letter-spacing:1.2px;line-height:10px;padding:3px 8px;border-radius:9px;border:1px solid rgba(160,170,184,.3);color:rgba(160,170,184,.45);cursor:pointer;pointer-events:auto;transition:color .1s,border-color .1s,box-shadow .1s}
+.mod-pedal.r3klab{{{cns}}} .r3k-lab{margin:12px 6px 0;padding:6px 8px 5px;border-radius:6px;background:rgba(125,107,255,.08);border:1px solid rgba(125,107,255,.3)}
+.mod-pedal.r3klab{{{cns}}} .r3k-lab-a{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;justify-items:center}
+.mod-pedal.r3klab{{{cns}}} .r3k-lab-b{display:grid;grid-template-columns:76px 1fr 1fr 1fr;margin-top:6px}
+.mod-pedal.r3klab{{{cns}}} .r3k-pill{width:76px;text-align:center;font-size:8px;font-weight:700;letter-spacing:1.2px;line-height:10px;padding:3px 0;border-radius:9px;border:1px solid rgba(160,170,184,.3);color:rgba(160,170,184,.45);cursor:pointer;pointer-events:auto;transition:color .1s,border-color .1s,box-shadow .1s}
 .mod-pedal.r3klab{{{cns}}} .r3k-pill.on{color:#97ff38;border-color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.6);box-shadow:0 0 8px rgba(151,255,56,.3)}
-.mod-pedal.r3klab{{{cns}}} .r3k-ro{display:flex;flex-direction:column;align-items:flex-end;min-width:54px}
+.mod-pedal.r3klab{{{cns}}} .r3k-cyc.s1{color:#7d6bff;border-color:#7d6bff;text-shadow:0 0 6px rgba(125,107,255,.6);box-shadow:0 0 8px rgba(125,107,255,.3)}
+.mod-pedal.r3klab{{{cns}}} .r3k-cyc.s2{color:#ff6666;border-color:#ff6666;text-shadow:0 0 6px rgba(255,102,102,.6);box-shadow:0 0 8px rgba(255,102,102,.3)}
+.mod-pedal.r3klab{{{cns}}} .r3k-ro{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .mod-pedal.r3klab{{{cns}}} .r3k-ro span{font-size:7px;font-weight:700;letter-spacing:1.2px;color:rgba(160,170,184,.55)}
-.mod-pedal.r3klab{{{cns}}} .r3k-ro b{font-size:11px;font-weight:700;letter-spacing:.5px;color:#7d6bff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mod-pedal.r3klab{{{cns}}} .r3k-ro b{font-size:10px;font-weight:700;letter-spacing:.3px;color:#7d6bff;font-variant-numeric:tabular-nums;white-space:nowrap}

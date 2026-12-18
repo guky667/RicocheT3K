@@ -26,7 +26,7 @@ GUI = ROOT / 'src' / ('lab/modgui' if LAB else 'modgui')
 STEM = 'ricochet3klab' if LAB else 'ricochet3k'
 TTL = ROOT / 'lab' / 'ricochet3klab.ttl' if LAB else ROOT / 'src' / 'lv2' / 'ricochet3k.ttl'
 BUILD = ROOT / 'build' / 'lab' if LAB else ROOT / 'build'
-W, H = (320, 606) if LAB else (320, 580)
+W, H = (320, 660) if LAB else (320, 580)
 FRAMES, KNOB = 65, 60  # knob sprite: 65 frames, drawn 60 px wide
 LV2 = rdflib.Namespace('http://lv2plug.in/ns/lv2core#')
 UNITS = rdflib.Namespace('http://lv2plug.in/ns/extensions/units#')
@@ -114,7 +114,7 @@ def main(args):
         big.save(ROOT / 'lab' / 'face.png')
         small = big.resize((W, H), Image.LANCZOS)
         small.quantize(256).save(GUI / f'screenshot-{STEM}.png', optimize=True)
-        small.resize((35, 66), Image.LANCZOS).quantize(256).save(GUI / f'thumbnail-{STEM}.png', optimize=True)
+        small.resize((35, 72), Image.LANCZOS).quantize(256).save(GUI / f'thumbnail-{STEM}.png', optimize=True)
         print('updated lab/face.png and the lab modgui screenshot + thumbnail')
     elif '--update' in args:
         big = Image.open(shot).convert('RGB')
