@@ -1,4 +1,4 @@
-# How RicocheT3K 4.2 works inside
+# How RicocheT3K 4.4 works inside
 
 Version 4.2 · December 2026
 
@@ -16,7 +16,7 @@ Every input sample goes through three shared stages before either voice touches 
 
 | Stage | What it holds | Why |
 | --- | --- | --- |
-| Full-rate ring | The last \~270 ms of input or more (sized for a 60 ms Buffer + 25 ms correlation window + 120 ms crossfade + search leads, rounded up to a power of two), stored twice back to back | The read heads interpolate anywhere in it. The mirrored copy means any window is one contiguous slice, so the correlation loop never wraps |
+| Full-rate ring | The last \~270 ms of input or more (sized for a 48 ms Buffer + 25 ms correlation window + 120 ms crossfade + search leads, rounded up to a power of two), stored twice back to back | The read heads interpolate anywhere in it. The mirrored copy means any window is one contiguous slice, so the correlation loop never wraps |
 | 12 kHz ring | A box-averaged copy: every 4 samples at 48 kHz become one | The coarse splice search runs here, at a quarter of the cost |
 | Dry ring | The input above the Tone frequency, delayed by 2 ms | Re-added at the output so the highs line up with the shifted lows |
 
@@ -28,7 +28,7 @@ The detector runs once per sample for both voices together. Whichever voice uses
 
 A voice is a pair of read heads moving through the ring at the pitch ratio, 2^(semitones / 12). Down-shifting reads slower than the input arrives, so the delay grows. Up-shifting reads faster, so the delay shrinks. Before the delay runs out of room, the voice jumps the head to a better-matching spot and crossfades. That jump is the splice.
 
-1. **Read.** Head A reads with 4-point cubic interpolation, 2 ms to one Buffer behind the input. The Buffer setting (20 to 60 ms, default 24) is the room the delay may use.
+1. **Read.** Head A reads with 4-point cubic interpolation, 2 ms to one Buffer behind the input. The Buffer setting (12 to 48 ms, default 24) is the room the delay may use.
 2. **Plan.** Every block, the voice works out how close the delay is to its limit: the Buffer edge going down, the 2 ms guard going up. It also works out how many samples of drift a search lead would cost.
 3. **Search, spread over time.** When the delay gets within reach of the limit, a search starts. It copies a reference window (up to 25 ms) from where the head is now, then scores candidate jump targets with normalised cross-correlation (NCC). The work is paid out in credits across a 4 to 16 ms lead, so each sample does a similar slice of it and the CPU never spikes.
 4. **Coarse, then fine.** Candidates are first scored on the 12 kHz ring, one per 4 samples at 48 kHz. The best 3 are then refined at full rate, ±3 samples around each. The score is −(1 − NCC) / jump length, which favours a good match and also a long jump, so splices are rarer.
@@ -39,14 +39,14 @@ Up-shifts get extra care because the head races toward the newest audio. The cro
 
 ## Two voices and Mix
 
-There are two voice slots with identical machinery. Mix is one number, the weight of voice 1. Voice 0 gets the rest. What each voice plays depends on the mode.
+There are two voice slots with identical machinery. Mix is one number, the weight of voice 1. Voice 0 gets the rest. In stereo, voice 0's share goes to Out L and voice 1's to Out R. What each voice plays depends on the mode.
 
 | Mode | Voice 0 plays | Voice 1 plays | Weight of voice 1 |
 | --- | --- | --- | --- |
 | Active | Pitch 1 | Pitch 2 | Mix |
-| Glide | Pitch 1, gliding by ±\|Pitch 2\| | Pitch 1, held | (1 − Mix) × s |
+| Glide | Pitch 1, held | Pitch 1, gliding to ±\|Pitch 2\| | Mix × s |
 
-In Glide mode, s grows from 0 to 1 over the first semitone of the glide's travel (or over the whole glide if Pitch 2 is under a semitone). The held voice therefore only fades in once the gliding voice has moved away from Pitch 1. At rest both voices would sit on the same pitch with different splice points, which would comb-filter and add up to +6 dB. With s at 0, only voice 0 sounds. At Mix 100% the held voice never sounds, which is exactly the old single-voice glide. At Mix 0% the glide is muted: the glide target is forced to 0, so the footswitches do nothing.
+In Glide mode, s grows from 0 to 1 over the first semitone of the glide's travel (or over the whole glide if it spans less than a semitone). The gliding voice therefore only fades in once it has moved away from Pitch 1. At rest both voices would sit on the same pitch with different splice points, which would comb-filter and add up to +6 dB. With s at 0, only voice 0 sounds and voice 1 sleeps. At Mix 100% the gliding voice takes over completely once it is a semitone away (since 4.4; before, voice 0 glided and the held voice faded in). At Mix 0% the glide is muted: the glide target is forced to 0, so the footswitches do nothing.
 
 **Sleeping voices.** A voice is only run when it is audible and actually shifts.
 
@@ -57,7 +57,7 @@ In Glide mode, s grows from 0 to 1 over the first semitone of the glide's travel
 
 ## Glide envelope and STEP
 
-The glide is a progress value from 0 (at Pitch 1) to 1 (at Pitch 1 ± |Pitch 2|). Holding a footswitch drives it toward 1 over Rise, and releasing drives it back to 0 over Fall. The voice's pitch is Pitch 1 + direction × |Pitch 2| × progress, clamped to ±24 st.
+The glide is a progress value from 0 (at Pitch 1) to 1 (at the target T = ±|Pitch 2|, measured from the original pitch). Holding a footswitch drives it toward 1 over Rise, and releasing drives it back to 0 over Fall. The gliding voice's pitch is Pitch 1 + (T − Pitch 1) × progress, so Rise and Fall cover the whole distance from Pitch 1 to the target, whatever it is.
 
 ```latex
 f(t) = \begin{cases} 1 - (1 - t)^{k} & c > 0 \\ t^{k} & c < 0 \\ t & c = 0 \end{cases} \qquad k = 1 + 3\,|c|
@@ -70,11 +70,21 @@ f(t) = \begin{cases} 1 - (1 - t)^{k} & c > 0 \\ t^{k} & c < 0 \\ t & c = 0 \end{
 
 ## Output stage
 
-The two voices are blended first, and the Tone crossover runs once on the blend. Either way the output is the shifted lows plus one copy of your own highs.
+Mono (only Out L connected, the old behaviour, still used by the null test): the two voices are blended first, and the Tone crossover runs once on the blend. The output is the shifted lows plus one copy of your own highs.
 
 ```latex
 \text{wet} = o_0 + m\,(o_1 - o_0) \qquad \text{out} = \text{LP}_{\text{Tone}}(\text{wet}) + \text{HP}_{\text{Tone}}(\text{dry})\ \text{delayed 2 ms}
 ```
+
+Stereo (Out R connected): each output gets its voice's share, its own low-pass, and the same share of the one dry-highs copy. The filters are linear, so L + R equals the mono output (checked by `tests/run.sh --stereo`).
+
+```latex
+\text{L} = \text{LP}_L\big((1-m)\,o_0\big) + (1-m)\,\text{HP}(\text{dry}) \qquad \text{R} = \text{LP}_R(m\,o_1) + m\,\text{HP}(\text{dry})
+```
+
+When nothing is shifted (engine stopped, or Remote), the input is split the same way: L = (1 − Mix) × in, R = Mix × in, through its own 15 ms smoother so the split never clicks.
+
+The low-pass has to come after the shifter: filtering before it would move the cutoff with the pitch (an octave up pushes 4 kHz content to 8 kHz, overlapping the dry highs; an octave down leaves a hole from 2 to 4 kHz).
 
 - **Crossover.** Linkwitz-Riley 4th-order low-pass on the wet, matching high-pass on the dry. Tone is read in 100 Hz steps. At 19950 Hz or above the crossover is switched off and the whole signal is shifted, which also saves both filters.
 - **Alignment.** The dry highs are delayed 2 ms, the same as the shortest voice delay, so pick attack from the dry and the shifted body arrive close together.
@@ -109,19 +119,19 @@ Control values are read once per audio block, rounded to the steps below, and pa
 
 | Port | Symbol | Range, step | What it changes inside |
 | --- | --- | --- | --- |
-| 2 | pitch | −24 to +24 st, 0.1 | Voice 0's ratio (Active); the glide's base and voice 1's held pitch (Glide) |
+| 2 | pitch | −24 to +24 st, 0.1 | Voice 0's ratio (both modes); in Glide also where voice 1's glide starts |
 | 3 | mix | 0 to 100%, 1 | Weight of voice 1; in Glide, where the glide lands; 0% sleeps voice 1, 100% sleeps voice 0 |
-| 4 | pitch2 | −24 to +24 st, 0.1 | Voice 1's ratio (Active); the glide distance, sign ignored (Glide) |
+| 4 | pitch2 | −24 to +24 st, 0.1 | Voice 1's ratio (Active); the glide target ±\|Pitch 2\| around the original pitch (Glide) |
 | 5 | rise | 0 to 1000 ms | Glide time toward the target |
 | 6 | curve | −100 to +100%, 5 | Shape exponent k = 1 to 4 |
 | 7 | fall | 0 to 1000 ms | Glide time back to Pitch 1 |
 | 8 | step | toggle | Rounds both pitches and the glide to whole semitones |
 | 9 | glide | toggle | Active or Glide voice roles (table above) |
 | 10 | tone | 1000 to 20000 Hz, 100 | Crossover frequency; off at 19950 Hz and up |
-| 11 | buffer | 20 to 60 ms in 4 ms steps, default 24 | Maximum delay, so how often splices happen and how long the search window can be |
+| 11 | buffer | 12 to 48 ms in 1 ms steps, default 23 | Maximum delay, so how often splices happen and how long the search window can be |
 | 12, 13 | glide\_up, glide\_down | momentary | Drive the glide toward 1; both held at once glides back |
 
-Ports 0 and 1 are the mono audio in and out.
+Port 0 is the audio in, port 1 Out L (Pitch 1), port 17 Out R (Pitch 2). Ports 14 to 16 are Remote, MIDI In and MIDI Out.
 
 ## How we know it sounds the same
 

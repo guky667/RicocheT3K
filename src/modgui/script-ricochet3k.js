@@ -84,12 +84,14 @@ function (event, funcs) {
     var base = Math.round(cv.pitch * 10) / 10;
     if (step) base = (base < 0 ? -1 : 1) * Math.round(Math.abs(base));
     if (base === 0) base = 0;
+    // Glide goes from Pitch 1 to +|Pitch 2| (Up) or -|Pitch 2| (Down), measured from the original pitch.
+    var span = Math.max(Math.abs(mag - base), Math.abs(-mag - base));
     var rise = Math.max(0, cv.rise), fall = Math.max(0, cv.fall);
     var X0 = 4, W = 268, TOP = 6, BOT = 60, wh = W * 0.1, wr = 0, wf = 0;
     if (rise + fall > 0) { wr = (W - wh) * rise / (rise + fall); wf = (W - wh) * fall / (rise + fall); }
     else wh = W;
     function yOf(f) {
-      if (step && mag > 0) f = Math.round(f * mag) / mag;
+      if (step && span > 0) f = Math.round(f * span) / span;
       return (BOT - f * (BOT - TOP)).toFixed(1);
     }
     function seg(x, w, up) {
@@ -112,9 +114,9 @@ function (event, funcs) {
     attr('[r-rel]', 'x2', xf.toFixed(1));
     var pc = Math.round(c * 100), txt;
     if (!cv.glide) txt = 'GLIDE SWITCH OFF';
-    else if (mag <= 0) txt = 'SET PITCH 2 TO GLIDE';
+    else if (span <= 0) txt = 'SET PITCH 1 OR 2 TO GLIDE';
     else if (cv.mix <= 0) txt = 'MIX 0%: GLIDE MUTED';
-    else txt = (pc > 0 ? '+' : pc < 0 ? '\u2212' : '') + Math.abs(pc) + '% \u00b7 ' + fmtSt(base) + ' \u00b1' + (step ? mag : mag.toFixed(1)) + ' st';
+    else txt = (pc > 0 ? '+' : pc < 0 ? '\u2212' : '') + Math.abs(pc) + '% \u00b7 ' + fmtSt(base) + ' \u2192 \u00b1' + (step ? mag : mag.toFixed(1)) + ' st';
     ['pitch', 'pitch2'].forEach(function (k) {
       var pv = root.querySelector('[r-pv="' + k + '"]');
       if (!pv) return;
@@ -125,7 +127,7 @@ function (event, funcs) {
     });
     var t = root.querySelector('[r-scope-txt]');
     if (t) t.textContent = txt;
-    setClass(box, 'dim', !cv.glide || mag <= 0 || cv.mix <= 0);
+    setClass(box, 'dim', !cv.glide || span <= 0 || cv.mix <= 0);
   }
   function queueScope() {
     if (state.raf) return;

@@ -40,8 +40,9 @@ td.grp { font-weight: bold; color: #1b1d22; -webkit-print-color-adjust: exact; p
     <p>RicocheT3K shifts your signal up or down by as much as two octaves, with very little delay. It has two pitches, Pitch 1 and Pitch 2, and works in two ways:</p>
     <ul>
       <li><b>Always on</b> (Glide switch at ACTIVE): you hear Pitch 1, Pitch 2, or a blend of both, set by Mix. Use one pitch to play in another tuning without retuning (Pitch 1 at &minus;4, Mix 0%), or blend two for octaves and harmonies (Pitch 1 at 0, Mix 50%, Pitch 2 at +12).</li>
-      <li><b>Glide</b> (Glide switch at GLIDE): your signal is shifted by Pitch 1. Hold <b>Glide Up</b> or <b>Glide Down</b> to glide up or down from there by the Pitch 2 amount, and let go to glide back. Mix sets how much of the bent voice you hear: 100% is a classic whammy glide, 50% keeps Pitch 1 under a harmony bend. Use it for whammy bends, dive bombs and risers.</li>
+      <li><b>Glide</b> (Glide switch at GLIDE): your signal is shifted by Pitch 1. Hold <b>Glide Up</b> or <b>Glide Down</b> to glide from there to +Pitch 2 or &minus;Pitch 2, both measured from your original pitch like Pitch 1, and let go to glide back. Mix sets how much of the bent voice you hear: 100% is a classic whammy glide, 50% keeps Pitch 1 under a harmony bend. Use it for whammy bends, dive bombs and risers.</li>
     </ul>
+    <p><b>Two outputs.</b> Out L carries Pitch 1 and Out R carries Pitch 2, each at its Mix share. Plug both into one input for the blend, or split them to send each pitch somewhere else. With only Out L connected you hear Pitch 1's share alone. In Glide mode Out L holds Pitch 1 and Out R carries the glide.</p>
     <p>The window above the footswitches shows the glide's shape. It redraws as you turn Rise, Curve, Fall or the pitches.</p>
   </div>
   <img src="data:image/jpeg;base64,@@SHOT@@" alt="RicocheT3K pedal">
@@ -52,24 +53,24 @@ td.grp { font-weight: bold; color: #1b1d22; -webkit-print-color-adjust: exact; p
 <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
 <tr><td colspan="3" class="grp" style="background:rgb(255,102,102)">Shift (top row)</td></tr>
 <tr><td>Pitch 1</td><td>&minus;24 to +24 st</td><td>The first pitch, in semitones (12 is an octave). In Glide mode it is the base pitch you play at and glide from.</td></tr>
-<tr><td>Mix</td><td>0 to 100%</td><td>Blend between Pitch 1 (0%) and Pitch 2 (100%). 50% gives an equal blend of both. There is no separate dry level: set a pitch to 0 st to blend in your own pitch. In Glide mode Mix sets where the glide lands: 100% glides all the way (one voice, the classic glide), 50% keeps Pitch 1 and adds a second voice that bends out on your curve, and 0% mutes the glide (the footswitches do nothing). At rest you always hear just Pitch 1. On an expression pedal, Mix in Glide mode works as a whammy depth control. Like Pitch 2, its label turns yellow in Glide mode.</td></tr>
-<tr><td>Pitch 2</td><td>&minus;24 to +24 st</td><td>The second pitch. In Glide mode it sets how far to glide from Pitch 1, and its sign is ignored: Glide Up goes up by this amount and Glide Down goes down by it (never past &plusmn;24 st). Its label turns yellow in Glide mode as a reminder.</td></tr>
+<tr><td>Mix</td><td>0 to 100%</td><td>Blend between Pitch 1 (0%) and Pitch 2 (100%). 50% gives an equal blend of both. Pitch 1's share comes out of Out L and Pitch 2's share out of Out R, so the two outputs together always sum to the blend. There is no separate dry level: set a pitch to 0 st to blend in your own pitch. In Glide mode Mix sets where the glide lands: 100% glides all the way (one voice, the classic glide), 50% keeps Pitch 1 and adds a second voice that bends out on your curve, and 0% mutes the glide (the footswitches do nothing). At rest you always hear just Pitch 1, on Out L. The bending voice comes out of Out R. On an expression pedal, Mix in Glide mode works as a whammy depth control. Like Pitch 2, its label turns yellow in Glide mode.</td></tr>
+<tr><td>Pitch 2</td><td>&minus;24 to +24 st</td><td>The second pitch. In Glide mode it sets where the glide goes, measured from your original pitch just like Pitch 1, and its sign is ignored: Glide Up glides to +Pitch 2 and Glide Down to &minus;Pitch 2. For example, with Pitch 1 at &minus;5 and Pitch 2 at 7, Up glides from &minus;5 to +7 and Down from &minus;5 to &minus;7. With Pitch 2 at 0 both footswitches glide back to your original pitch. Its label turns yellow in Glide mode as a reminder.</td></tr>
 <tr><td colspan="3" class="grp" style="background:rgb(255,255,102)">Glide (middle row)</td></tr>
 <tr><td>Rise</td><td>0 to 1000 ms</td><td>Glide time from Pitch 1 to the target while a Glide footswitch is held. 0 jumps straight there.</td></tr>
 <tr><td>Curve</td><td>&minus;100 to +100%</td><td>Shape of the glide, in 5% steps (see below). It changes how the pitch moves, not how long the trip takes.</td></tr>
 <tr><td>Fall</td><td>0 to 1000 ms</td><td>Glide time back to Pitch 1 after you let go. 0 jumps straight back.</td></tr>
 <tr><td colspan="3" class="grp" style="background:#c9cdd3">Settings (bottom row)</td></tr>
 <tr><td>Step / Float</td><td>toggle</td><td><b>STEP</b> rounds both pitches to whole semitones (the face shows them as whole numbers), and a glide moves in semitone hops. <b>FLOAT</b> lets the pitches take 0.1 st steps (good for detune), and a glide slides smoothly.</td></tr>
-<tr><td>Glide / Active</td><td>toggle</td><td>ACTIVE (top): always shifted, blended by Mix. GLIDE (bottom): shifted by Pitch 1, gliding by Pitch 2 while a footswitch is held, with Mix setting how much of the bend you hear. At ACTIVE, the face dims Rise, Curve, Fall and the footswitches (they can still be set) and the Up/Down lights stay dark.</td></tr>
+<tr><td>Glide / Active</td><td>toggle</td><td>ACTIVE (top): always shifted, blended by Mix. GLIDE (bottom): shifted by Pitch 1, gliding to &plusmn;Pitch 2 while a footswitch is held, with Mix setting how much of the bend you hear. At ACTIVE, the face dims Rise, Curve, Fall and the footswitches (they can still be set) and the Up/Down lights stay dark.</td></tr>
 <tr><td>Tone</td><td>1000 to 20000 Hz</td><td>Crossover point. Content below Tone is shifted (and blended by Mix). Content above it is one copy of your original signal at its own pitch, which keeps pick attack and string noise natural and hides the shifter's grit. At the top of the range (20000 Hz) the whole signal is shifted.</td></tr>
-<tr><td>Buffer</td><td>20 to 60 ms (default 24)</td><td>Length of the slices the shifter works with. Short buffers feel tighter and suit high notes and fast playing. Long buffers are smoother on low notes, bass and big downward shifts. If low notes warble, go longer. If the sound smears or feels late, go shorter.</td></tr>
+<tr><td>Buffer</td><td>12 to 48 ms, 1 ms steps (default 23)</td><td>Length of the slices the shifter works with. Short buffers feel tighter and suit high notes and fast playing. Long buffers are smoother on low notes, bass and big downward shifts. If low notes warble, go longer. If the sound smears or feels late, go shorter. Below about 20 ms the lowest notes of a guitar no longer fit in one slice, so very short settings suit high parts best.</td></tr>
 <tr><td>Remote</td><td>toggle (header)</td><td>Turns this RicocheT3K into a remote control: no shifting, the audio passes straight through, and the controls only go out as MIDI (see MIDI below). The REMOTE badge in the header lights up while it is on.</td></tr>
 <tr><td colspan="3" class="grp" style="background:rgb(255,255,102)">Footswitches (under the curve window)</td></tr>
-<tr><td>Up / Down</td><td>footswitches</td><td>Hold to glide from Pitch 1 up or down by the Pitch 2 amount, and let go to glide back. They only act when the Glide switch is at GLIDE.</td></tr>
+<tr><td>Up / Down</td><td>footswitches</td><td>Hold to glide from Pitch 1 to +Pitch 2 (Up) or &minus;Pitch 2 (Down), and let go to glide back. They only act when the Glide switch is at GLIDE.</td></tr>
 </table>
 
 <h2>The Glide Curve</h2>
-<p>Each picture shows a rising glide, from Pitch 1 to Pitch 1 + Pitch 2. The dashed line is Curve at 0, the plain linear glide.</p>
+<p>Each picture shows a glide from Pitch 1 to its target (&plusmn;Pitch 2). The dashed line is Curve at 0, the plain linear glide.</p>
 <div class="cvs">@@CURVES@@</div>
 <ul>
   <li><b>Release mirrors the press.</b> With a positive Curve the pitch leaves the target quickly when you let go, then eases back into the original note. With a negative Curve it lingers first, then drops.</li>
@@ -82,7 +83,7 @@ td.grp { font-weight: bold; color: #1b1d22; -webkit-print-color-adjust: exact; p
 <ul>
   <li><b>Footswitches.</b> Assign Glide Up and Glide Down to two footswitches. They are momentary by default: on while you hold the switch, off when you let go.</li>
   <li><b>Expression pedal.</b> For a classic pedal-controlled whammy, put the Glide switch at ACTIVE, Mix at 0%, and assign Pitch 1 to an expression pedal. FLOAT makes the sweep smooth, and STEP makes it move in semitones. Assigning Mix instead sweeps between your two pitches.</li>
-  <li><b>Mono.</b> RicocheT3K has one input and one output. Put it early in the chain, before drive, so the shifter tracks a clean signal.</li>
+  <li><b>Mono in, two out.</b> RicocheT3K has one input and two outputs (Out L = Pitch 1, Out R = Pitch 2). Put it early in the chain, before drive, so the shifter tracks a clean signal. If both outputs go into one mono chain, connect both to its input: the Dwarf adds them.</li>
   <li><b>CPU and latency.</b> RicocheT3K is built to stay light, even at a 64-frame buffer size. It only processes a pitch you can hear that needs shifting: a pitch at 0 st, or one that Mix has faded out (Mix at 0% or 100%), costs nothing. One shifted pitch costs the same as version 2.28, and a blend of two shifted pitches costs about 1.5&times; that. In Glide mode the second voice only runs while a glide is held or on its way back. With both pitches at 0 it uses almost no CPU, and with Tone at the top of its range the crossover filters are switched off. The shifted signal runs between 2 ms and one Buffer length behind your playing, so a shorter Buffer also feels tighter.</li>
   <li><b>New version?</b> After installing an update, remove RicocheT3K from the pedalboard and add it again so the new face and presets load.</li>
 </ul>
@@ -92,7 +93,7 @@ td.grp { font-weight: bold; color: #1b1d22; -webkit-print-color-adjust: exact; p
 <p>This is how RicocheT3K is mapped on the developer's Dwarf. It lets you switch between shifting and gliding with your feet, so you can play standing up without bending down to the encoders.</p>
 <div class="dw">
   <figure><img src="data:image/jpeg;base64,@@DW_SHIFT@@"><figcaption><b>Page 1, knob page I.</b> The knobs control Pitch 1, Mix and Pitch 2. The footswitches toggle STEP and GLIDE.</figcaption></figure>
-  <figure><img src="data:image/jpeg;base64,@@DW_BUFFER@@"><figcaption><b>Page 1, knob page II.</b> The preset list (shown under the plugin's name), Tone, and Buffer picked from its list of window sizes.</figcaption></figure>
+  <figure><img src="data:image/jpeg;base64,@@DW_BUFFER@@"><figcaption><b>Page 1, knob page II.</b> The preset list (shown under the plugin's name), Tone, and Buffer in 1 ms steps.</figcaption></figure>
   <figure><img src="data:image/jpeg;base64,@@DW_GLIDE@@"><figcaption><b>Page 2.</b> The knobs control Rise, Curve and Fall. The footswitches become Glide Up and Glide Down (momentary).</figcaption></figure>
 </div>
 <p>The left footswitch flips between page 1 and page 2. In Glide mode, stay on page 2 and play the bends with Up and Down. To go back to plain shifting, flip to page 1 and switch GLIDE off.</p>
@@ -113,7 +114,8 @@ td.grp { font-weight: bold; color: #1b1d22; -webkit-print-color-adjust: exact; p
   <li><b>Fine resolution.</b> Pitch 1, Pitch 2, Rise, Fall and Tone also send a fine value on CC + 32 (14-bit MIDI), so a 0.1 st pitch lands exactly. Gear that only reads the first CC still works, just in coarser steps.</li>
   <li><b>Not flooding the line.</b> While you turn a knob, each control sends at most one message every 10 ms, and nothing is sent while nothing changes. The footswitches and toggles are sent at once.</li>
   <li><b>Resync.</b> Send CC 26 (any value, channel 1) to the plugin's <b>MIDI In</b> and it sends every control again, e.g. when the device it drives starts up after the Dwarf.</li>
-  <li><b>Controlling RicocheT3K by MIDI</b> works through the Dwarf's own MIDI learn, which also keeps the face and the saved pedalboard in sync.</li>
+  <li><b>Controlling RicocheT3K by MIDI</b> works through the Dwarf's own MIDI learn, which also keeps the face and the saved pedalboard in sync. The plugin's MIDI In only listens for the resync request.</li>
+  <li><b>One RicocheT3K driving another on the same Dwarf:</b> in MIDI PORTS tick <b>Virtual MIDI Loopback</b>, connect the remote instance's MIDI Out to the loopback port, then MIDI-learn the other instance's controls from it.</li>
 </ul>
 </div>
 

@@ -46,17 +46,17 @@ Needs g++ and the ALSA headers (`libasound2-dev`); `g++-aarch64-linux-gnu` for t
 tests/run.sh [REF] [--arm]
 ```
 
-Builds the engine from `ricochet3k.mk` in the working tree and from the recipe at `REF` (default `origin/main`). Both builds run every case in `cases.txt` at 64, 128 and 256-frame blocks and log every splice. A case passes when both builds make the same splices and the outputs match to below -100 dB. `--arm` repeats this for aarch64, using the MOD builder's flags under qemu.
+Builds the engine from `ricochet3k.mk` in the working tree and from the recipe at `REF` (default `origin/main`). Both builds run every case in `cases.txt` at 64, 128 and 256-frame blocks and log every splice. A case passes when both builds make the same splices and the outputs match to below -100 dB. `--arm` repeats this for aarch64, using the MOD builder's flags under qemu. `--stereo` (no REF) instead compares the mono output with the stereo L + R of the same recipe, and checks that Mix 0 leaves Out R silent and Mix 100 leaves Out L silent.
 
 - **When it should pass:** performance work, refactors and anything else meant to leave the sound alone.
 - **When a failure is expected:** a change that is meant to change the sound. The list of differing cases then shows which modes the change touched. Check that it matches what you meant to change.
 
-`cases.txt` has one case per line: `sr p1 mix p2 rise curve fall step glide tone buffer pattern signal`, using the plugin's port values.
+`cases.txt` has one case per line: `sr p1 mix p2 rise curve fall step glide tone buffer pattern signal`, using the plugin's port values, with Buffer in ms. For a recipe older than 4.4 (Buffer was a list position) the driver converts the ms, so keep Buffer on the old 20–48 ms, 4 ms grid.
 - **Patterns:**
   - 0 static
   - 1 footswitch taps
   - 2 pitch staircase from -24 to +24
-  - 3 every Buffer step
+  - 3 Buffer steps from 20 to 48 ms
   - 4 Mix sweep
   - 5 mode flips with Up taps
   - 6 P1/P2/Mix jumps

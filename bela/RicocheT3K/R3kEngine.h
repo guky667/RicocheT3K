@@ -20,8 +20,8 @@ constexpr double kOnsetMin = 7.94, kOnsetMax = 3.98, kCoarseRate = 12000.0;
 constexpr double kSearchLeadMs = 4.0, kSearchLeadLongMs = 16.0;
 constexpr double kUpshiftShare = 0.5, kSearchKeep = 0.1, kSearchKeepSamples = 20.0;
 constexpr float kToneMinHz = 1000.0f, kToneMaxHz = 20000.0f, kToneOffHz = 19950.0f;
-constexpr int kMaxSt = 24, kHistCells = 50, kHistSkip = 5, kSubBlock = 16, kDefWin = 1;
-constexpr std::array<int, 11> kWinMs = {{20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60}};
+constexpr int kMaxSt = 24, kHistCells = 50, kHistSkip = 5, kSubBlock = 16;
+constexpr int kWinMinMs = 12, kWinMaxMs = 48, kDefWin = 23;  // Buffer port, whole ms
 
 template <typename T> inline T clampV(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 enum class Glide { None = 0, Up = 1, Down = -1 };
@@ -164,7 +164,7 @@ struct PitchShift {
   double sr = 48000;
   Params p; float envSt = 0, gF = 0; int gSign = 1, gDir = 0; double gTau = 0.0;
   bool enabled = false, running = false, toneWasOff = true;
-  Smoother wetSm, mixSm, toneSm;
+  Smoother wetSm, mixSm, toneSm, panSm;  // panSm: stereo split of the dry signal (follows Mix)
   MirroredRing ring, ringDec; Ring dryRing;
   int64_t written = 0, decWritten = 0;
   float decAcc = 0, invCoarse = 1;
@@ -178,9 +178,9 @@ struct PitchShift {
   double cachedMin = 1e9, cachedMax = 0;
   int cellPos = 0, cellIdx = 0; bool cachedDirty = true;
   std::array<float, kHistCells> minH{}, maxH{};
-  LR4 wetLP, dryHP;
+  LR4 wetLP, wetLP2, dryHP;  // wetLP2: the right output's own low-pass (stereo)
 
-  int winSamp(int i) const { return int(sr * kWinMs[size_t(i)] * 0.001); }
+  int winSamp(int ms) const { return int(sr * ms * 0.001); }
   int minDel() const { return int(sr * kMinDelayMs * 0.001); }
 
   void prepare(double r) {
@@ -200,7 +200,7 @@ struct PitchShift {
     smA = std::exp(-1.0 / (sr * kDetSmoothMs * 0.001));
 
     int maxCorr = int(sr * kMaxCorrMs * 0.001);
-    int reach = winSamp(int(kWinMs.size()) - 1) + maxCorr + fMax + 2 * sLead + 3 * (sLeadLong + 4) + 64;
+    int reach = winSamp(kWinMaxMs) + maxCorr + fMax + 2 * sLead + 3 * (sLeadLong + 4) + 64;
     ring.init(reach);
     ringDec.init(reach / coarse + 8);
     for (Voice& V : vo) {
@@ -209,9 +209,10 @@ struct PitchShift {
       V.vs.reset(sr, kBlendSec);
     }
     dryRing.init(minDel() + 8);
-    wetLP.prepare(sr, LR4::Type::LP); dryHP.prepare(sr, LR4::Type::HP);
+    wetLP.prepare(sr, LR4::Type::LP); wetLP2.prepare(sr, LR4::Type::LP); dryHP.prepare(sr, LR4::Type::HP);
     toneSm.reset(sr, kBlendSec); toneWasOff = true; setTone(p.tone);
     wetSm.reset(sr, kBlendSec); mixSm.reset(sr, kBlendSec); mixSm.setNow(mixTarget());
+    panSm.reset(sr, kBlendSec); panSm.setNow(mixTarget());
     applyWin(); hardReset();
   }
 
@@ -223,21 +224,21 @@ struct PitchShift {
     v = &vo[0];
   }
 
-  // Weight of voice 1 in the output (voice 0 gets the rest).
+  // Weight of voice 1 in the output (voice 0 gets the rest). In stereo, voice 0 goes left, voice 1 right.
   // Active: voice 0 = Pitch 1, voice 1 = Pitch 2, Mix crossfades them.
-  // Glide: voice 0 glides from Pitch 1 by +-|Pitch 2|, voice 1 holds Pitch 1. Mix sets where the
-  // glide lands: 100% = all gliding voice (classic glide), 50% = both, 0% = glide muted.
-  // The held voice fades in over the first semitone of travel, so at rest only voice 0 sounds
-  // (two shifters on the same pitch would comb-filter).
+  // Glide: voice 0 holds Pitch 1, voice 1 glides from Pitch 1 to +|Pitch 2| (Up) or -|Pitch 2| (Down),
+  // both measured from the original pitch. Mix sets where the glide lands: 100% = all gliding voice
+  // (classic glide), 50% = both, 0% = glide muted. The gliding voice fades in over the first semitone
+  // of travel, so at rest only voice 0 sounds (two shifters on the same pitch would comb-filter).
+  float glideGoal() const { return float(gSign) * std::abs(p.step ? std::round(p.st2) : p.st2); }
+  float glideSpan() const { return std::abs(glideGoal() - (p.step ? std::round(p.st) : p.st)); }
   float mixTarget() const {
     float m = clampV(p.mix, 0.0f, 1.0f);
     if (!p.glideMode) return m;
-    float a1 = p.step ? std::round(p.st) : p.st;
-    float mag = std::abs(p.step ? std::round(p.st2) : p.st2);
-    if (mag <= 1e-3f) return 0.0f;
-    float g = clampV(a1 + float(gSign) * mag * gF, -float(kMaxSt), float(kMaxSt));  // where the glide is now
-    float s = std::min(1.0f, std::abs(g - a1) / std::min(1.0f, mag));
-    return (1.0f - m) * s;
+    float d = glideSpan();
+    if (d <= 1e-3f) return 0.0f;
+    float s = std::min(1.0f, gF * d / std::min(1.0f, d));
+    return m * s;
   }
 
   void updateFade() {
@@ -254,9 +255,9 @@ struct PitchShift {
     bool on = hz > 0.0f;
     if (on) {
       float c = clampV(hz, kToneMinHz, kToneMaxHz);
-      wetLP.set(c); dryHP.set(c);
+      wetLP.set(c); wetLP2.set(c); dryHP.set(c);
       if (toneWasOff && !toneSm.active() && toneSm.cur <= 0.0f) {
-        wetLP.reset(); dryHP.reset(); dryRing.clear();
+        wetLP.reset(); wetLP2.reset(); dryHP.reset(); dryRing.clear();
       }
       toneWasOff = false;
     } else {
@@ -266,7 +267,7 @@ struct PitchShift {
   }
 
   void setParams(const Params& np) {
-    int w = clampV(np.win, 0, int(kWinMs.size()) - 1);
+    int w = clampV(np.win, kWinMinMs, kWinMaxMs);
     if (w != p.win) { p.win = w; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
     p.st = clampV(np.st, -float(kMaxSt), float(kMaxSt));
     p.st2 = clampV(np.st2, -float(kMaxSt), float(kMaxSt));
@@ -280,7 +281,7 @@ struct PitchShift {
 
   bool isRunning() const { return running; }
   void hardReset() {
-    ring.clear(); ringDec.clear(); dryRing.clear(); wetLP.reset(); dryHP.reset();
+    ring.clear(); ringDec.clear(); dryRing.clear(); wetLP.reset(); wetLP2.reset(); dryHP.reset();
     written = 0; decWritten = 0; decAcc = 0; decPhase = 0;
     envSt = 0; gF = 0; gSign = 1; gDir = 0; gTau = 0.0; enabled = running = false;
     wetSm.setNow(0);
@@ -347,14 +348,14 @@ struct PitchShift {
       applySt(a1);
       return;
     }
-    // Glide: Pitch 1 is the base, Up/Down glide by |Pitch 2| from it (sign ignored).
-    float mag = std::abs(a2);
+    // Glide: from Pitch 1 to +-|Pitch 2| around the original pitch (sign of Pitch 2 ignored).
     if (p.glide != Glide::None && gF <= kGZero) gSign = (p.glide == Glide::Down) ? -1 : 1;
+    float span = glideSpan();
     float tgt = glideTarget();
     float tMs = p.glide != Glide::None ? p.rise : p.fall;
     if (gF == tgt) {
       v->gliding = false; gDir = 0;
-    } else if (tMs <= 0.0f || mag <= 0.0f) {
+    } else if (tMs <= 0.0f || span <= 0.0f) {
       v->gliding = false; gF = tgt; gDir = 0;
     } else {
       // Progress is tracked as linear time (gTau, double) so the glide can never stall
@@ -365,14 +366,12 @@ struct PitchShift {
       if (gTau >= 1.0) { v->gliding = false; gF = tgt; gDir = 0; }
       else { v->gliding = true; float f = curveFwd(float(gTau), p.curve); gF = dir > 0 ? f : 1.0f - f; }
     }
-    envSt = clampV(a1 + float(gSign) * mag * gF, -float(kMaxSt), float(kMaxSt));
-    applySt(p.step ? std::round(envSt) : envSt);
+    envSt = clampV(a1 + gF * (glideGoal() - a1), -float(kMaxSt), float(kMaxSt));
   }
 
   int maxLeadNow() const {
     if (!v->gliding) return sLeadLong;
-    float activeSt = p.step ? std::round(p.st2) : p.st2;
-    float mag = std::abs(activeSt);
+    float mag = p.glideMode ? glideSpan() : std::abs(p.step ? std::round(p.st2) : p.st2);
     float tMs = p.glide != Glide::None ? p.rise : p.fall;
     if (tMs <= 0.0f || mag <= 0.0f) return v->leadNow;
     double stPerSamp = (double(mag) / (double(tMs) * 0.001)) / sr * double(curveK(p.curve));  // peak speed of the curve
@@ -669,7 +668,7 @@ struct PitchShift {
     bool any = want[0] || want[1];
     if (!running) {
       if (!any) return;
-      running = enabled = true; wetSm.set(1); wetLP.reset();
+      running = enabled = true; wetSm.set(1); wetLP.reset(); wetLP2.reset();
       for (int k = 0; k < 2; ++k) {
         Voice& V = vo[k]; V.act = false; V.vs.setNow(0);
         if (want[k]) { v = &V; wakeReset(up[k]); V.act = true; V.vs.setNow(1); }
@@ -702,26 +701,28 @@ struct PitchShift {
     v = &vo[0];
   }
 
-  void subBlock(float* buf, int n) {
+  // bufR == nullptr: mono, everything mixed into buf. Otherwise stereo: buf = left = voice 0's share
+  // (Pitch 1), bufR = right = voice 1's share (Pitch 2 / the glide); left + right = the mono output.
+  void subBlock(float* buf, float* bufR, int n) {
     mixSm.set(mixTarget());
     if (!running) mixSm.setNow(mixSm.tgt);
+    panSm.set(mixSm.tgt);
     float a1 = p.step ? std::round(p.st) : p.st;
     float a2 = p.step ? std::round(p.st2) : p.st2;
     bool w1on = (mixSm.tgt < 1.0f) || (mixSm.cur < 1.0f);
     bool w2on = (mixSm.tgt > 0.0f) || (mixSm.cur > 0.0f);
     bool want[2], up[2];
+    want[0] = w1on && std::abs(a1) > 1e-3f;
+    up[0] = a1 > 0.0f;
     if (!p.glideMode) {
-      want[0] = w1on && std::abs(a1) > 1e-3f;
-      up[0] = a1 > 0.0f;
+      want[1] = w2on && std::abs(a2) > 1e-3f;
+      up[1] = a2 > 0.0f;
     } else {
-      bool held = p.glide != Glide::None && std::abs(a2) > 1e-3f;
-      want[0] = w1on && (std::abs(a1) > 1e-3f || held || std::abs(envSt) > 1e-3f);
-      float goal = a1 + (p.glide == Glide::Up ? std::abs(a2) : p.glide == Glide::Down ? -std::abs(a2) : 0.0f);
-      up[0] = goal > 0.0f;
+      bool held = glideTarget() > 0.0f && glideSpan() > 1e-3f;
+      want[1] = (w2on || held) && (std::abs(a1) > 1e-3f || held || std::abs(envSt) > 1e-3f);
+      float goal = p.glide != Glide::None ? float(p.glide == Glide::Down ? -1 : 1) * std::abs(a2) : a1;
+      up[1] = goal > 0.0f;
     }
-    const float b1 = p.glideMode ? a1 : a2;  // voice 1: Pitch 2, or the held Pitch 1 in Glide
-    want[1] = w2on && std::abs(b1) > 1e-3f;
-    up[1] = b1 > 0.0f;
     if (p.remote) want[0] = want[1] = false;  // Remote: fade to dry, then the engine stops
     manageVoices(want, up);
 
@@ -732,13 +733,21 @@ struct PitchShift {
         writeSample(now, dry);
         if (hp) dryRing.write(now, dryHP.run(dry));
         detectOnset(dry);
+        if (bufR) { float r = panSm.next() * dry; bufR[i] = r; buf[i] = dry - r; }
       }
       return;
     }
-    v = &vo[0]; updateEnv(n);
-    if (vo[0].act) planVoice();
-    v = &vo[1];
-    if (vo[1].act) { applySt(b1); planVoice(); }
+    if (!p.glideMode) {
+      v = &vo[0]; updateEnv(n); vo[1].gliding = false;
+      if (vo[0].act) planVoice();
+      v = &vo[1];
+      if (vo[1].act) { applySt(a2); planVoice(); }
+    } else {
+      v = &vo[0]; v->gliding = false; applySt(a1);
+      if (vo[0].act) planVoice();
+      v = &vo[1]; updateEnv(n);
+      if (vo[1].act) { applySt(p.step ? std::round(envSt) : envSt); planVoice(); }
+    }
     v = &vo[0];
     const bool toneActive = (toneSm.tgt > 0.0f) || toneSm.active();
     const bool act0 = vo[0].act, act1 = vo[1].act;
@@ -762,6 +771,20 @@ struct PitchShift {
       float o0 = dryRef, o1 = dryRef;
       if (act0) { float s = vo[0].vs.next(); o0 = (s >= 1.0f) ? w0 : dryRef + s * (w0 - dryRef); }
       if (act1) { float s = vo[1].vs.next(); o1 = (s >= 1.0f) ? w1 : dryRef + s * (w1 - dryRef); }
+      if (bufR) {
+        float wl = (1.0f - mx) * o0, wr = mx * o1;
+        if (toneActive) {
+          float tm = toneSm.next();
+          dryRing.write(now, dryHP.run(dry));
+          float hi = dryRing.at(now - dMin);
+          wl += tm * ((wetLP.run(wl) + (1.0f - mx) * hi) - wl);
+          wr += tm * ((wetLP2.run(wr) + mx * hi) - wr);
+        }
+        float dr = (1.0f - pf) * panSm.next() * dry;
+        buf[i] = (1.0f - pf) * dry - dr + pf * wl;
+        bufR[i] = dr + pf * wr;
+        continue;
+      }
       float wet = (mx <= 0.0f) ? o0 : (mx >= 1.0f) ? o1 : o0 + mx * (o1 - o0);
       if (toneActive) {
         float tm = toneSm.next();
@@ -778,18 +801,26 @@ struct PitchShift {
     }
   }
 
+  // Remote idle (engine skipped): pass the input, split between left and right by Mix like a stopped engine.
+  void splitDry(float* bufL, float* bufR, int n) {
+    panSm.set(mixTarget());
+    for (int i = 0; i < n; ++i) { float r = panSm.next() * bufL[i]; bufR[i] = r; bufL[i] -= r; }
+  }
+
   bool needSubBlock() const {
     if (!p.glideMode) return false;
     return gF != glideTarget();
   }
 
-  void process(float* buf, int n) {
+  void process(float* buf, int n) { process(buf, nullptr, n); }
+  void process(float* buf, float* bufR, int n) {
     if (sr <= 0 || !buf || n <= 0) return;
     if (!needSubBlock()) {
-      subBlock(buf, n);
+      subBlock(buf, bufR, n);
       return;
     }
-    for (int off = 0; off < n; off += kSubBlock) subBlock(buf + off, std::min(kSubBlock, n - off));
+    for (int off = 0; off < n; off += kSubBlock)
+      subBlock(buf + off, bufR ? bufR + off : nullptr, std::min(kSubBlock, n - off));
   }
 };
 }  // namespace r3k

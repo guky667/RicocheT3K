@@ -2,6 +2,26 @@
 import sys
 import numpy as np
 
+if sys.argv[1] == '--channels':
+    # Stereo runs (run.sh --stereo): in Active mode with a fixed Mix, Mix 0 = right silent, Mix 100 = left silent.
+    work, cases, targets = sys.argv[2], sys.argv[3], sys.argv[4:]
+    rows = [l.split() for l in open(cases) if l.strip() and not l.startswith('#')]
+    bad = checked = 0
+    for t in targets:
+        for bs in (64, 128, 256):
+            for i, c in enumerate(rows, 1):
+                mix, glide, pattern = float(c[2]), c[8] == '1', int(c[11])
+                if glide or pattern in (4, 5, 6) or mix not in (0.0, 100.0):
+                    continue
+                lr = np.fromfile(f'{work}/{t}-{bs}-{i}-new.raw.lr', np.float32).reshape(-1, 2)
+                quiet = lr[:, 1] if mix == 0 else lr[:, 0]
+                checked += 1
+                if np.abs(quiet).max() > 1e-6:
+                    bad += 1
+                    print(f'  LEAK {t} {bs} frames, case {i}: {"right" if mix == 0 else "left"} output not silent ({np.abs(quiet).max():.2e})')
+    print(f'channels: {checked - bad}/{checked} silent where they should be')
+    sys.exit(1 if bad else 0)
+
 work, cases, targets = sys.argv[1], sys.argv[2], sys.argv[3:]
 n = sum(1 for l in open(cases) if l.strip() and not l.startswith('#'))
 bad = 0
