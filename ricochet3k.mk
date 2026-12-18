@@ -182,6 +182,7 @@ struct Search {
   double topS[kTop] = {-1e9, -1e9, -1e9};
   int topD[kTop] = {0, 0, 0};
   int64_t now0 = 0, a0 = 0, jump = 0;
+  bool hinted = false; double hP = 0, hTol = 0;  // Tracked search: only jumps near whole periods
 };
 // One shifted voice: its own read heads, splice search and crossfade. The ring
 // buffers, onset detector and Tone crossover are shared by both voices.
@@ -205,6 +206,7 @@ struct PitchShift {
   struct Params {
     float st = 0, st2 = 0, rise = 150, fall = 150, tone = 0, mix = 0, curve = 0;
     bool step = true, glideMode = false, remote = false; Glide glide = Glide::None; int win = kDefWin;
+    bool hint = false, autoBuf = false;  // experimental: Tracked search, Auto buffer (both off = classic)
   };
 
   double sr = 48000;
@@ -223,6 +225,13 @@ struct PitchShift {
   double hpA = 0, hpZ1 = 0, hpZ2 = 0, smA = 0, eHf = 0, minAcc = 1e9, maxAcc = 0;
   double cachedMin = 1e9, cachedMax = 0;
   int cellPos = 0, cellIdx = 0; bool cachedDirty = true;
+  // Shared pitch tracker (experimental): YIN on a ~3 kHz copy, every ~10 ms. period is in full-rate samples.
+  static constexpr int kDetN = 256, kDetW = 100, kDetMaxLag = 100, kDetHop = 45;
+  std::array<float, kDetN> det{}; int detPos = 0, detFill = 0, detPhase = 0, detDec = 4, detHop = 0; float detAcc = 0;
+  LR4 detLp;  // ~1 kHz low-pass before the tracker's decimation, so upper harmonics don't alias
+  float period = 0, conf = 0; bool winPending = false;
+  int winNow = kDefWin, autoMs = kDefWin, autoWant = 0, autoStable = 0;
+  std::array<double, kDetMaxLag + 1> yd{}; std::array<float, kDetW + kDetMaxLag> detLin{};
   std::array<float, kHistCells> minH{}, maxH{};
   LR4 wetLP, wetLP2, dryHP;  // wetLP2: the right output's own low-pass (stereo)
 
@@ -259,11 +268,13 @@ struct PitchShift {
     toneSm.reset(sr, kBlendSec); toneWasOff = true; setTone(p.tone);
     wetSm.reset(sr, kBlendSec); mixSm.reset(sr, kBlendSec); mixSm.setNow(mixTarget());
     panSm.reset(sr, kBlendSec); panSm.setNow(mixTarget());
+    detDec = std::max(1, int(std::lround(sr / double(coarse) / 3000.0)));
+    detLp.prepare(sr / double(coarse), LR4::Type::LP); detLp.set(1000.0f);
     applyWin(); hardReset();
   }
 
   void applyWin() {
-    dMin = minDel(); dMax = winSamp(p.win);
+    dMin = minDel(); dMax = winSamp(winNow);
     corrLen = std::min(dMax, int(sr * kMaxCorrMs * 0.001));
     corrLenDec = corrLen / coarse;
     for (Voice& V : vo) { v = &V; updateFade(); }
@@ -314,7 +325,10 @@ struct PitchShift {
 
   void setParams(const Params& np) {
     int w = clampV(np.win, kWinMinMs, kWinMaxMs);
-    if (w != p.win) { p.win = w; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
+    p.hint = np.hint; p.autoBuf = np.autoBuf;
+    p.win = w;
+    int eff = p.autoBuf ? std::min(autoMs, w) : w;
+    if (eff != winNow) { winNow = eff; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
     p.st = clampV(np.st, -float(kMaxSt), float(kMaxSt));
     p.st2 = clampV(np.st2, -float(kMaxSt), float(kMaxSt));
     p.step = np.step; p.glideMode = np.glideMode; p.glide = np.glide;
@@ -339,6 +353,7 @@ struct PitchShift {
     v = &vo[0];
     hpZ1 = hpZ2 = eHf = 0; minH.fill(1e9f); maxH.fill(0); minAcc = 1e9; maxAcc = 0;
     cellPos = 0; cellIdx = 0; cachedMin = 1e9; cachedMax = 0; cachedDirty = true;
+    detLp.reset(); det.fill(0.0f); detPos = detFill = detPhase = detHop = 0; detAcc = 0; period = conf = 0; autoStable = 0;
   }
 
   void wakeReset(bool up) {
@@ -439,10 +454,70 @@ struct PitchShift {
       decAcc += x;
       if (++decPhase == coarse) {
         ringDec.write(decWritten++, decAcc * invCoarse);
+        if (p.hint || p.autoBuf) feedDetector(decAcc * invCoarse);
         decAcc = 0.0f;
         decPhase = 0;
       }
     }
+  }
+
+  void feedDetector(float x) {
+    detAcc = detLp.run(x);
+    if (++detPhase < detDec) return;
+    det[size_t(detPos)] = detAcc; detPos = (detPos + 1) & (kDetN - 1);
+    detAcc = 0.0f; detPhase = 0;
+    if (detFill < kDetN) ++detFill;
+    if (++detHop >= kDetHop) { detHop = 0; runDetector(); }
+  }
+
+  // YIN (cumulative mean normalised difference) over the last kDetW + kDetMaxLag samples.
+  void runDetector() {
+    if (detFill < kDetW + kDetMaxLag) return;
+    const int base = detPos - kDetW - kDetMaxLag;
+    auto at = [&](int i) { return det[size_t((base + i) & (kDetN - 1))]; };
+    // Unwrap the window once so the lag loop below is a plain, vectorisable float loop.
+    float* x = detLin.data();
+    for (int j = 0; j < kDetW + kDetMaxLag; ++j) x[j] = at(j);
+    float e = 0.0f;
+    for (int j = 0; j < kDetW; ++j) e += x[j] * x[j];
+    const double detRate = sr / double(coarse * detDec);
+    const int minLag = std::max(2, int(detRate / 1000.0));
+    float newP = 0, newC = 0;
+    if (e > kDetW * 1e-7) {
+      double run = 0.0; yd[0] = 1.0;
+      for (int t = 1; t <= kDetMaxLag; ++t) {
+        float d = 0.0f;
+        for (int j = 0; j < kDetW; ++j) { float q = x[j] - x[j + t]; d += q * q; }
+        run += d;
+        yd[size_t(t)] = run > 0.0 ? d * t / run : 1.0;
+      }
+      int best = -1;
+      for (int t = minLag; t < kDetMaxLag; ++t)
+        if (yd[size_t(t)] < 0.15) { while (t + 1 < kDetMaxLag && yd[size_t(t + 1)] < yd[size_t(t)]) ++t; best = t; break; }
+      if (best < 0) {  // no clear dip: take the deepest one if it is still fairly periodic
+        int m = minLag;
+        for (int t = minLag; t < kDetMaxLag; ++t) if (yd[size_t(t)] < yd[size_t(m)]) m = t;
+        if (yd[size_t(m)] < 0.35) best = m;
+      }
+      if (best > 0 && best < kDetMaxLag) {
+        double a = yd[size_t(best - 1)], b = yd[size_t(best)], c = yd[size_t(best + 1)], den = a - 2.0 * b + c;
+        double off = std::abs(den) > 1e-12 ? clampV(0.5 * (a - c) / den, -0.5, 0.5) : 0.0;
+        newP = float((best + off) * double(coarse * detDec));
+        newC = float(clampV(1.0 - b, 0.0, 1.0));
+      }
+    }
+    period = newP; conf = newC;
+    if (!p.autoBuf || period <= 0.0f) { autoStable = 0; return; }
+    // Auto buffer: 2 ms floor + two periods + 3 ms, once it holds steady for 3 readings (~30 ms).
+    int want = clampV(int(std::lround(kMinDelayMs + 2000.0 * period / sr + 3.0)), kWinMinMs, kWinMaxMs);
+    if (std::abs(want - autoWant) <= 1) ++autoStable; else { autoWant = want; autoStable = 0; }
+    if (autoStable >= 2 && std::abs(autoWant - autoMs) >= 2) { autoMs = autoWant; winPending = true; }
+  }
+
+  bool hintOk(int d) const {
+    double j = double((v->sc.now0 - d) - v->sc.a0);
+    double k = std::round(j / v->sc.hP);
+    return k != 0.0 && std::abs(j - k * v->sc.hP) <= v->sc.hTol;
   }
 
   double nccAt(int64_t b) {
@@ -490,6 +565,13 @@ struct PitchShift {
     v->sc.nTop = (lead > 0 && !v->gliding) ? Search::kTop : 1;
     v->sc.nRefine = v->sc.nextRefine = 0;
     int cand = (v->sc.next >= v->sc.lo) ? ((v->sc.next - v->sc.lo) / coarse + 1) : 0;
+    v->sc.hinted = false;
+    if (p.hint && lead > 0 && coarse > 1 && period > 0.0f && conf > 0.6f) {
+      v->sc.hP = period; v->sc.hTol = std::max(2.0 * coarse, 0.1 * period); v->sc.hinted = true;
+      int n = 0;
+      for (int d = v->sc.next; d >= v->sc.lo; d -= coarse) n += hintOk(d) ? 1 : 0;
+      if (n > 0) cand = n; else v->sc.hinted = false;  // no whole period fits: full search
+    }
     int refineUnits = (coarse > 1) ? v->sc.nTop * (2 * coarse - 1) * coarse : 0;
     int totalUnits = std::max(1, cand + refineUnits);
     v->sc.rateNum = totalUnits;
@@ -554,6 +636,7 @@ struct PitchShift {
     }
 
     while (!v->sc.refining && v->sc.credit > 0 && v->sc.next >= v->sc.lo) {
+      if (v->sc.hinted && !hintOk(v->sc.next)) { v->sc.next -= coarse; continue; }
       if (!available(v->sc.next)) return;
       consider(v->sc.next, coarse > 1);
       v->sc.next -= coarse;
@@ -578,7 +661,11 @@ struct PitchShift {
     if (!v->sc.active) return;
     if (!v->sc.refining) {
       // Finish remaining coarse candidates with a bounded budget (<= 16 evals)
-      if (v->sc.next >= v->sc.lo) {
+      if (v->sc.hinted) {
+        for (int evals = 0; v->sc.next >= v->sc.lo && evals < 16 && available(v->sc.next); v->sc.next -= coarse)
+          if (hintOk(v->sc.next)) { consider(v->sc.next, true); ++evals; }
+        v->sc.next = v->sc.lo - 1;
+      } else if (v->sc.next >= v->sc.lo) {
         int rem = (v->sc.next - v->sc.lo) / coarse + 1;
         int mult = (rem > 16) ? ((rem + 15) / 16) : 1;
         int stride = mult * coarse;
@@ -750,6 +837,11 @@ struct PitchShift {
   // bufR == nullptr: mono, everything mixed into buf. Otherwise stereo: buf = left = voice 0's share
   // (Pitch 1), bufR = right = voice 1's share (Pitch 2 / the glide); left + right = the mono output.
   void subBlock(float* buf, float* bufR, int n) {
+    if (winPending) {
+      winPending = false;
+      int eff = p.autoBuf ? std::min(autoMs, p.win) : p.win;
+      if (eff != winNow) { winNow = eff; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
+    }
     mixSm.set(mixTarget());
     if (!running) mixSm.setNow(mixSm.tgt);
     panSm.set(mixSm.tgt);
@@ -899,6 +991,7 @@ struct Inst {
   const float *step = nullptr, *glideMode = nullptr, *tone = nullptr, *buf = nullptr, *up = nullptr, *down = nullptr;
   const float* ctl[14] = {};  // control ports 2..13 by index, for MIDI out
   const float* remote = nullptr;
+  const float *hintP = nullptr, *autoP = nullptr; float *pitchOut = nullptr, *bufOut = nullptr;  // lab ports 18-21
   const r3k_lv2::AtomSequence* midiIn = nullptr;
   r3k_lv2::AtomSequence* midiOut = nullptr;
   uint32_t uMidi = 0, uSeq = 0;
@@ -993,6 +1086,10 @@ void connectPort(LV2_Handle h, uint32_t port, void* d) {
     case 15: s->midiIn = static_cast<const r3k_lv2::AtomSequence*>(d); break;
     case 16: s->midiOut = static_cast<r3k_lv2::AtomSequence*>(d); break;
     case 17: s->outR = static_cast<float*>(d); break;
+    case 18: s->hintP = static_cast<const float*>(d); break;
+    case 19: s->autoP = static_cast<const float*>(d); break;
+    case 20: s->pitchOut = static_cast<float*>(d); break;
+    case 21: s->bufOut = static_cast<float*>(d); break;
     default: break;
   }
   if (port >= 2 && port <= 13) s->ctl[port] = static_cast<const float*>(d);
@@ -1017,6 +1114,8 @@ void run(LV2_Handle h, uint32_t n) {
   bool u = s->up && (*s->up >= 0.5f), d = s->down && (*s->down >= 0.5f);
   s->p.glide = (u && !d) ? Glide::Up : (d && !u) ? Glide::Down : Glide::None;
   s->p.remote = s->remote && (*s->remote >= 0.5f);
+  s->p.hint = s->hintP && (*s->hintP >= 0.5f);
+  s->p.autoBuf = s->autoP && (*s->autoP >= 0.5f);
   runMidi(s);
   s->clock += n;
   s->sh.setParams(s->p);
@@ -1029,6 +1128,8 @@ void run(LV2_Handle h, uint32_t n) {
   }
   if (s->remoteIdle) { s->sh.hardReset(); s->remoteIdle = false; }  // old history is stale
   s->sh.process(s->out, s->outR, int(n));
+  if (s->pitchOut) *s->pitchOut = s->sh.period > 0.0f ? float(s->sh.sr / double(s->sh.period)) : 0.0f;
+  if (s->bufOut) *s->bufOut = float(s->sh.winNow);
 }
 void deactivate(LV2_Handle) {}
 void cleanup(LV2_Handle h) { delete static_cast<Inst*>(h); }
