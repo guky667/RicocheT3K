@@ -10,6 +10,7 @@
     modgui:thumbnail <modgui/thumbnail-ricochet3k.png> ;
     modgui:documentation <modgui/manual.pdf> ;
     modgui:brand "guky667" ; modgui:label "RicocheT3K" ;
+    modgui:monitoredOutputs [ lv2:symbol "splice_rate" ] , [ lv2:symbol "match" ] ;
     modgui:port [ lv2:index 0 ; lv2:symbol "pitch" ; lv2:name "Pitch 1" ] ,
                 [ lv2:index 1 ; lv2:symbol "mix" ; lv2:name "Mix" ] ,
                 [ lv2:index 2 ; lv2:symbol "pitch2" ; lv2:name "Pitch 2" ] ,

@@ -177,6 +177,7 @@ struct PitchShift {
   double hpA = 0, hpZ1 = 0, hpZ2 = 0, smA = 0, eHf = 0, minAcc = 1e9, maxAcc = 0;
   double cachedMin = 1e9, cachedMax = 0;
   int cellPos = 0, cellIdx = 0; bool cachedDirty = true;
+  int64_t statSplices = 0; double statNcc = 0.0;  // for the Splices / Match readouts; never affect the sound
   std::array<float, kHistCells> minH{}, maxH{};
   LR4 wetLP, wetLP2, dryHP;  // wetLP2: the right output's own low-pass (stereo)
 
@@ -555,6 +556,7 @@ struct PitchShift {
     v->sc.ready = false;
     double dest = double(written - 1) - (v->rA + double(jump));
     if (dest < 2.0 || dest > double(ring.sz) - 8.0) return;
+    ++statSplices; statNcc += clampV(v->sc.bestN, 0.0, 1.0);
     v->rB = v->rA + double(jump); v->fading = true;
     v->fadeLeft = std::max(1, len);
     double step = kPi / double(v->fadeLeft);

@@ -1,4 +1,4 @@
-# How RicocheT3K 4.4 works inside
+# How RicocheT3K 4.5 works inside
 
 Version 4.2 · December 2026
 
@@ -28,7 +28,7 @@ The detector runs once per sample for both voices together. Whichever voice uses
 
 A voice is a pair of read heads moving through the ring at the pitch ratio, 2^(semitones / 12). Down-shifting reads slower than the input arrives, so the delay grows. Up-shifting reads faster, so the delay shrinks. Before the delay runs out of room, the voice jumps the head to a better-matching spot and crossfades. That jump is the splice.
 
-1. **Read.** Head A reads with 4-point cubic interpolation, 2 ms to one Buffer behind the input. The Buffer setting (12 to 48 ms, default 24) is the room the delay may use.
+1. **Read.** Head A reads with 4-point cubic interpolation, 2 ms to one Buffer behind the input. The Buffer setting (12 to 48 ms, default 23) is the room the delay may use.
 2. **Plan.** Every block, the voice works out how close the delay is to its limit: the Buffer edge going down, the 2 ms guard going up. It also works out how many samples of drift a search lead would cost.
 3. **Search, spread over time.** When the delay gets within reach of the limit, a search starts. It copies a reference window (up to 25 ms) from where the head is now, then scores candidate jump targets with normalised cross-correlation (NCC). The work is paid out in credits across a 4 to 16 ms lead, so each sample does a similar slice of it and the CPU never spikes.
 4. **Coarse, then fine.** Candidates are first scored on the 12 kHz ring, one per 4 samples at 48 kHz. The best 3 are then refined at full rate, ±3 samples around each. The score is −(1 − NCC) / jump length, which favours a good match and also a long jump, so splices are rarer.
@@ -132,6 +132,10 @@ Control values are read once per audio block, rounded to the steps below, and pa
 | 12, 13 | glide\_up, glide\_down | momentary | Drive the glide toward 1; both held at once glides back |
 
 Port 0 is the audio in, port 1 Out L (Pitch 1), port 17 Out R (Pitch 2). Ports 14 to 16 are Remote, MIDI In and MIDI Out.
+
+Ports 18 and 19 are outputs for the face's readouts. Each splice (step 5 above, both voices) bumps a counter and adds its NCC; about every 0.5 s `run()` turns the counts since the last update into **splices per second** (port 18) and the **average match** in % (port 19). That is two adds per splice and one division per half second, and nothing reads them back, so the sound can't change.
+
+Ranges, defaults, steps and CCs of ports 2 to 13 live in one table, [`src/controls.py`](../src/controls.py). `tools/build.py` writes it into the TTL, the engine's MIDI map and the Gem headers.
 
 ## How we know it sounds the same
 

@@ -45,7 +45,16 @@ function (event, funcs) {
     });
   }
 
+  // Readouts (monitored output ports): splices per second and their average match.
+  function applyOut(sym, val) {
+    var el = root.querySelector('[r-out="' + sym + '"]');
+    var n = Number(val);
+    if (!el || isNaN(n)) return;
+    el.textContent = sym === 'match' ? (n > 0 ? Math.round(n) + '%' : '\u2013') : Math.round(n) + '/s';
+  }
+
   function applyPort(sym, val) {
+    if (sym === 'splice_rate' || sym === 'match') { applyOut(sym, val); return; }
     if (!st.hasOwnProperty(sym)) return;
     var num = Number(val);
     if (!isNaN(num)) st[sym] = num >= 0.5 ? 1 : 0;
@@ -114,7 +123,7 @@ function (event, funcs) {
     attr('[r-rel]', 'x2', xf.toFixed(1));
     var pc = Math.round(c * 100), txt;
     if (!cv.glide) txt = 'GLIDE SWITCH OFF';
-    else if (span <= 0) txt = 'SET PITCH 1 OR 2 TO GLIDE';
+    else if (span <= 0) txt = 'SET PITCH 1 OR 2';
     else if (cv.mix <= 0) txt = 'MIX 0%: GLIDE MUTED';
     else txt = (pc > 0 ? '+' : pc < 0 ? '\u2212' : '') + Math.abs(pc) + '% \u00b7 ' + fmtSt(base) + ' \u2192 \u00b1' + (step ? mag : mag.toFixed(1)) + ' st';
     ['pitch', 'pitch2'].forEach(function (k) {

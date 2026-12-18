@@ -1,6 +1,7 @@
 """Builds the manual: src/manual/manual.tmpl.html -> build/manual.html -> docs/RicocheT3K-manual.pdf.
 
-The version comes from src/lv2/ricochet3k.ttl and the presets table from src/lv2/presets.ttl,
+The version comes from src/lv2/ricochet3k.ttl, the presets table from src/lv2/presets.ttl and the
+Range column + MIDI CC table from src/controls.py,
 so neither is typed twice. Run python3 tools/build.py afterwards to embed the new PDF.
 
 Usage: python3 tools/manual.py [--html-only]
@@ -13,6 +14,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import controls_gen  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
@@ -93,6 +97,7 @@ def html():
         '@@DW_BUFFER@@': b64(ROOT / 'images' / 'dwarf-page1-tone-buffer.jpg'),
         '@@DW_GLIDE@@': b64(ROOT / 'images' / 'dwarf-page2-glide.jpg'),
     }
+    subs.update(controls_gen.manual_subs())
     page = (SRC / 'manual' / 'manual.tmpl.html').read_text()
     for k, v in subs.items():
         page = page.replace(k, v)
