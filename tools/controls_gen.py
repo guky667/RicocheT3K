@@ -3,16 +3,15 @@
 Each target keeps its hand-written text around one generated region; regen() swaps that region
 and returns the file's new text, so a file with no changes comes back byte for byte the same.
 """
-import importlib.util
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location('r3k_controls', ROOT / 'src' / 'controls.py')
-_mod = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_mod)
-C, ENUM = _mod.C, _mod.ENUM
+# Run the table's source directly: no import, so no __pycache__ that could serve a stale copy
+_ns = {}
+exec(compile((ROOT / 'src' / 'controls.py').read_text(), 'src/controls.py', 'exec'), _ns)
+C, ENUM = _ns['C'], _ns['ENUM']
 
 UNIT_LONG = {
     'st': 'units:unit [ a units:Unit ; rdfs:label "semitones" ; units:symbol "st" ; units:render "%.1f st" ]',

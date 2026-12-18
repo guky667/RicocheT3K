@@ -28,7 +28,7 @@ constexpr CtlInfo kCtlInfo[kNumCtl] = {
   {"STEP", 0.0f, 1.0f, 1.0f, 0.0f, true},
   {"GLIDE", 0.0f, 1.0f, 0.0f, 0.0f, true},
   {"Tone", 1000.0f, 20000.0f, 4000.0f, 100.0f, false},
-  {"Buffer", 12.0f, 48.0f, 24.0f, 1.0f, false},  // ms
+  {"Buffer", 12.0f, 48.0f, 23.0f, 1.0f, false},  // ms
   {"Glide Up", 0.0f, 1.0f, 0.0f, 0.0f, true},
   {"Glide Down", 0.0f, 1.0f, 0.0f, 0.0f, true},
 };
