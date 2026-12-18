@@ -1,10 +1,10 @@
 // RicocheT3K for Bela Gem Stereo: the same pitch shifter as the MOD Dwarf plugin.
-// Guitar into input 1 (left), shifted signal on both outputs. Control is one-way and comes from
+// Guitar into input 1 (left); both pitches, mixed to mono, on output 1 (left). Output 2 stays silent. Control is one-way and comes from
 // ONE source at a time, picked on the panel's GEM page:
 //   MIDI  the Dwarf plugin's CCs (R3kMidiMap.h). The Gem sends CC 26 whenever a MIDI device
 //         appears (or on RESYNC), and the Dwarf answers with every value.
 //   PAD   the front panel (R3kPanel.h): a 128x64 OLED and the Mini I2C Gamepad. MIDI in is ignored.
-// Without a panel attached it simply follows the Dwarf, as before.
+// Without a panel attached it follows the Dwarf (Source = MIDI).
 //
 // Layout: R3kEngine.h   the DSP, generated from src/engine.cpp (never edit it here)
 //         R3kControls.h the 12 controls and their mapping to the engine
@@ -249,7 +249,8 @@ void render(BelaContext* context, void*) {
   }
   gResyncedPorts = nPorts;
 
-  // Audio: mono in, the same signal on every output. Bypass fades the engine out like the Dwarf's
+  // Audio: mono in, mono out on the left output only (the engine mixes both pitches).
+  // Bypass fades the engine out like the Dwarf's
   // Remote switch, then passes the input straight through until it is turned off again.
   const unsigned n = context->audioFrames;
   for (unsigned f = 0; f < n; ++f) gBuf[f] = audioRead(context, int(f), kInputChannel);
@@ -260,8 +261,10 @@ void render(BelaContext* context, void*) {
     if (gIdle) { gShift.hardReset(); gIdle = false; }  // old history is stale
     gShift.process(gBuf.data(), int(n));
   }
-  for (unsigned f = 0; f < n; ++f)
-    for (unsigned ch = 0; ch < context->audioOutChannels; ++ch) audioWrite(context, int(f), int(ch), gBuf[f]);
+  for (unsigned f = 0; f < n; ++f) {
+    audioWrite(context, int(f), 0, gBuf[f]);
+    for (unsigned ch = 1; ch < context->audioOutChannels; ++ch) audioWrite(context, int(f), int(ch), 0.0f);
+  }
 }
 
 void cleanup(BelaContext*, void*) {

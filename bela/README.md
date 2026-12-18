@@ -1,9 +1,9 @@
 # RicocheT3K on the Bela Gem Stereo
 
-The RicocheT3K pitch shifter as a Bela project. It runs the same engine as the MOD Dwarf plugin (the same code, generated from `src/engine.cpp`) and takes every control from the plugin's MIDI out. The Dwarf becomes the remote and display, and the Gem does the shifting:
+The RicocheT3K pitch shifter as a Bela project. It runs the same engine as the MOD Dwarf plugin (the same code, generated from `src/engine.cpp`) and takes its controls either from its own screen and gamepad or from the Dwarf plugin's MIDI out. Mono in, mono out: both pitches, already mixed, come out of output 1 (Left); output 2 stays silent.
 
 ```
-guitar ─▶ (buffer/boost) ─▶ Gem input 1 ─▶ RicocheT3K ─▶ Gem outputs 1+2 ─▶ amp
+guitar ─▶ (buffer/boost) ─▶ Gem input 1 ─▶ RicocheT3K ─▶ Gem output 1 (L) ─▶ amp
                                               ▲
 Dwarf: RicocheT3K plugin in REMOTE ── MIDI ───┤
                                               │
@@ -61,7 +61,7 @@ Whenever a MIDI device appears (at boot, or when you replug the cable), the Gem 
 | 20 | STEP | off / on | |
 | 21 | GLIDE mode | ACTIVE / GLIDE | |
 | 22 (+54) | Tone | 1000 … 20000 Hz | 14-bit |
-| 23 | Buffer | 20 … 60 ms (0 … 10) | |
+| 23 | Buffer | 12 … 48 ms | |
 | 24 / 25 | Glide Up / Down | momentary | |
 | 26 | Resync request | any value | |
 
@@ -69,7 +69,7 @@ Values are scaled over each control's full range, MSB first and then the LSB on 
 
 ## Front panel (screen + gamepad)
 
-Optional. Without it the Gem follows the Dwarf exactly as before.
+Optional. Without it the Gem follows the Dwarf (Source = MIDI).
 
 ![Panel screens, rendered by the test](panel-screens.png)
 
@@ -91,7 +91,7 @@ Optional. Without it the Gem follows the Dwarf exactly as before.
 | TONE | Tone (kHz) | Buffer (ms) | Step (1 st = STEP, 0.1 = FLOAT) | Tone on a log scale |
 | GEM | Source: MIDI (Dwarf) or PAD | Bypass | MIDI link: X or B sends RESYNC | who has control |
 
-Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz Tone, Buffer 20 to 60 ms in 4 ms steps.
+Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz Tone, Buffer 12 to 48 ms in 1 ms steps.
 
 **One source at a time.** With Source = MIDI the Dwarf is in control and the gamepad only browses pages, toggles Bypass and changes Source (a value button shows "DWARF HAS CONTROL"); a Dwarf change on another page shows briefly at the bottom. With Source = PAD the gamepad is in control and MIDI in is ignored. Switching back to MIDI sends CC 26, so the Dwarf sends every value and the Gem follows it again. The Gem never sends values to the Dwarf.
 
