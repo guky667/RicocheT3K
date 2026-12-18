@@ -52,12 +52,10 @@
 
 .mod-pedal.r3klab{{{cns}}} .r3k-hd b em{font-style:normal;font-size:9px;letter-spacing:1.5px;margin-left:5px;padding:1px 4px;border-radius:3px;color:#101114;background:#97ff38;vertical-align:3px;text-shadow:none}
 .mod-pedal.r3klab{{{cns}}} .r3k-lab{margin:12px 6px 0;padding:6px 8px 5px;border-radius:6px;background:rgba(125,107,255,.08);border:1px solid rgba(125,107,255,.3)}
-.mod-pedal.r3klab{{{cns}}} .r3k-lab-a{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;justify-items:center}
+.mod-pedal.r3klab{{{cns}}} .r3k-lab-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center}
 .mod-pedal.r3klab{{{cns}}} .r3k-lab-b{display:grid;grid-template-columns:76px 1fr 1fr 1fr;margin-top:6px}
 .mod-pedal.r3klab{{{cns}}} .r3k-pill{width:76px;text-align:center;font-size:8px;font-weight:700;letter-spacing:1.2px;line-height:10px;padding:3px 0;border-radius:9px;border:1px solid rgba(160,170,184,.3);color:rgba(160,170,184,.45);cursor:pointer;pointer-events:auto;transition:color .1s,border-color .1s,box-shadow .1s}
 .mod-pedal.r3klab{{{cns}}} .r3k-pill.on{color:#97ff38;border-color:#97ff38;text-shadow:0 0 6px rgba(151,255,56,.6);box-shadow:0 0 8px rgba(151,255,56,.3)}
-.mod-pedal.r3klab{{{cns}}} .r3k-cyc.s1{color:#7d6bff;border-color:#7d6bff;text-shadow:0 0 6px rgba(125,107,255,.6);box-shadow:0 0 8px rgba(125,107,255,.3)}
-.mod-pedal.r3klab{{{cns}}} .r3k-cyc.s2{color:#ff6666;border-color:#ff6666;text-shadow:0 0 6px rgba(255,102,102,.6);box-shadow:0 0 8px rgba(255,102,102,.3)}
 .mod-pedal.r3klab{{{cns}}} .r3k-ro{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .mod-pedal.r3klab{{{cns}}} .r3k-ro span{font-size:7px;font-weight:700;letter-spacing:1.2px;color:rgba(160,170,184,.55)}
 .mod-pedal.r3klab{{{cns}}} .r3k-ro b{font-size:10px;font-weight:700;letter-spacing:.3px;color:#7d6bff;font-variant-numeric:tabular-nums;white-space:nowrap}

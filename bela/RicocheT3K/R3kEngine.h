@@ -161,7 +161,6 @@ struct PitchShift {
     float st = 0, st2 = 0, rise = 150, fall = 150, tone = 0, mix = 0, curve = 0;
     bool step = true, glideMode = false, remote = false; Glide glide = Glide::None; int win = kDefWin;
     bool hint = false, autoBuf = false;  // experimental: Tracked search, Auto buffer (both off = classic)
-    int splice = 0;  // experimental: 0 smart (search), 1 blind (fixed jump + crossfade), 2 raw (fixed jump, hard cut)
   };
 
   double sr = 48000;
@@ -185,7 +184,7 @@ struct PitchShift {
   std::array<float, kDetN> det{}; int detPos = 0, detFill = 0, detPhase = 0, detDec = 4, detHop = 0; float detAcc = 0;
   LR4 detLp;  // ~1 kHz low-pass before the tracker's decimation, so upper harmonics don't alias
   float period = 0, conf = 0; bool winPending = false;
-  int64_t statSplices = 0; double statNcc = 0.0, blindN = 0.0;  // debug counters (lab readouts), never affect the sound
+  int64_t statSplices = 0; double statNcc = 0.0;  // debug counters (lab readouts), never affect the sound
   int winNow = kDefWin, autoMs = kDefWin, autoWant = 0, autoStable = 0;
   std::array<double, kDetMaxLag + 1> yd{}; std::array<float, kDetW + kDetMaxLag> detLin{};
   std::array<float, kHistCells> minH{}, maxH{};
@@ -281,7 +280,7 @@ struct PitchShift {
 
   void setParams(const Params& np) {
     int w = clampV(np.win, kWinMinMs, kWinMaxMs);
-    p.hint = np.hint; p.autoBuf = np.autoBuf; p.splice = clampV(np.splice, 0, 2);
+    p.hint = np.hint; p.autoBuf = np.autoBuf;
     p.win = w;
     int eff = p.autoBuf ? std::min(autoMs, w) : w;
     if (eff != winNow) { winNow = eff; applyWin(); for (Voice& V : vo) V.sc = Search{}; }
@@ -488,22 +487,6 @@ struct PitchShift {
   bool available(int d) const { return v->sc.now0 - d <= written; }
 
   void beginSearch(int lo, int hi, int lead) {
-    if (p.splice != 0) {  // Blind / Raw: no search, jump straight to the far end of the window
-      v->sc = Search{};
-      v->sc.now0 = written - 1; v->sc.a0 = int64_t(std::floor(v->rA));
-      v->sc.lo = lo; v->sc.hi = std::max(lo, hi); v->sc.ratio0 = v->ratio;
-      v->sc.bestD = v->ratio < 1.0 ? v->sc.lo : v->sc.hi; v->sc.bestN = 0.0;
-      v->sc.jump = (v->sc.now0 - v->sc.bestD) - v->sc.a0;
-      v->sc.ready = true;
-      // For the Match readout only: how well this blind jump happens to line up.
-      const float* x = ring.winEnd(v->sc.a0, corrLen);
-      std::copy(x, x + corrLen, v->ref.begin());
-      v->refXX = 0.0;
-      for (int i = 0; i < corrLen; ++i) v->refXX += double(x[i]) * x[i];
-      v->enFine.invalidate();
-      blindN = available(v->sc.bestD) ? nccAt(v->sc.now0 - v->sc.bestD) : 0.0;
-      return;
-    }
     v->sc.active = true; v->sc.ready = false; v->sc.refining = false;
     v->enFine.invalidate(); v->enDec.invalidate();
     v->sc.now0 = written - 1; v->sc.a0 = int64_t(std::floor(v->rA));
@@ -658,10 +641,9 @@ struct PitchShift {
 
   void startFade(int64_t jump, int len) {
     v->sc.ready = false;
-    if (p.splice == 2) len = 1;  // Raw: hard cut
     double dest = double(written - 1) - (v->rA + double(jump));
     if (dest < 2.0 || dest > double(ring.sz) - 8.0) return;
-    ++statSplices; statNcc += clampV(p.splice ? blindN : v->sc.bestN, 0.0, 1.0);
+    ++statSplices; statNcc += clampV(v->sc.bestN, 0.0, 1.0);
     v->rB = v->rA + double(jump); v->fading = true;
     v->fadeLeft = std::max(1, len);
     double step = kPi / double(v->fadeLeft);
@@ -716,7 +698,7 @@ struct PitchShift {
     const double r = V.r, drift = V.drift;
     double del = double(now) - V.rA;
     if (!V.fading) {
-      if (!V.gliding && p.splice == 0 && onset && now - V.lastOnset > refrac && del > V.lLo + oSpan) {
+      if (!V.gliding && onset && now - V.lastOnset > refrac && del > V.lLo + oSpan) {
         V.lastOnset = now;
         beginSearch(V.lLo, std::min(V.lLo + oSpan, dMax), 0);
         stepSearchSample();

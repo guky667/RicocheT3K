@@ -2,8 +2,7 @@
 
 Same engine (src/engine.cpp) under its own URI, plus four ports for the experiments:
   18 tracked   Search: Full / Tracked (only splice jumps near whole periods of the played note)
-  22 splice    Smart (search + matched crossfade) / Blind (fixed jump + crossfade) / Raw (fixed jump, hard cut)
-  23, 24       outputs: splices per second, their average match (NCC, %) over ~0.5 s
+  22, 23       outputs: splices per second, their average match (NCC, %) over ~0.5 s
   19 autobuf   Buffer: Manual / Auto (2 ms + two periods + 3 ms, never above the Buffer knob)
   20 note_hz   output: the tracked pitch in Hz (0 = none)
   21 buf_now   output: the Buffer in use, ms
@@ -41,16 +40,10 @@ extra = ''' , [
     lv2:default 23 ; lv2:minimum 12 ; lv2:maximum 48 ;
     units:unit [ a units:Unit ; rdfs:label "milliseconds" ; units:symbol "ms" ; units:render "%.0f ms" ]
   ] , [
-    a lv2:InputPort , lv2:ControlPort ; lv2:index 22 ; lv2:symbol "splice" ; lv2:name "Splices" ;
-    lv2:portProperty lv2:integer , lv2:enumeration ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
-    lv2:scalePoint [ rdfs:label "Smart" ; rdf:value 0 ] ;
-    lv2:scalePoint [ rdfs:label "Blind" ; rdf:value 1 ] ;
-    lv2:scalePoint [ rdfs:label "Raw" ; rdf:value 2 ]
-  ] , [
-    a lv2:OutputPort , lv2:ControlPort ; lv2:index 23 ; lv2:symbol "splice_rate" ; lv2:name "Splices per second" ;
+    a lv2:OutputPort , lv2:ControlPort ; lv2:index 22 ; lv2:symbol "splice_rate" ; lv2:name "Splices per second" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 500
   ] , [
-    a lv2:OutputPort , lv2:ControlPort ; lv2:index 24 ; lv2:symbol "match" ; lv2:name "Splice match" ;
+    a lv2:OutputPort , lv2:ControlPort ; lv2:index 23 ; lv2:symbol "match" ; lv2:name "Splice match" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 100 ; units:unit units:pc
   ] .'''
 end = ttl.index('lv2:name "Out R (Pitch 2)"\n  ] .') + len('lv2:name "Out R (Pitch 2)"\n  ]')
