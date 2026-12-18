@@ -1,10 +1,10 @@
 .mod-pedal-settings:has([mod-port-symbol="pitch2"]):has([mod-port-symbol="glide_up"]):has([mod-port-symbol="curve"]):has([mod-port-symbol="buffer"]){--group-0-color:#ff6666;--group-1-color:#ffff66;--group-2-color:#b4b9c1}
-.mod-pedal.r3k{{{cns}}}{position:relative;width:320px;height:600px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);box-shadow:0 8px 22px rgba(0,0,0,.65);user-select:none;-webkit-user-select:none}
+.mod-pedal.r3k{{{cns}}}{position:relative;width:320px;height:575px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#26282e,#141519);box-shadow:0 8px 22px rgba(0,0,0,.65);user-select:none;-webkit-user-select:none}
 .mod-pedal.r3k{{{cns}}} *{box-sizing:border-box}
 .mod-pedal.r3k{{{cns}}} .r3k-svg{position:absolute;top:0;left:0;pointer-events:none;z-index:0}
 .mod-pedal.r3k{{{cns}}} .mod-drag-handle{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1}
 .mod-pedal.r3k{{{cns}}} .mod-pedal-input,.mod-pedal.r3k{{{cns}}} .mod-pedal-output{top:245px}
-.mod-pedal.r3k{{{cns}}} .r3k-ui{position:relative;width:320px;height:600px;padding:12px 12px 14px;z-index:2;pointer-events:none;display:flex;flex-direction:column}
+.mod-pedal.r3k{{{cns}}} .r3k-ui{position:relative;width:320px;height:575px;padding:12px 12px 14px;z-index:2;pointer-events:none;display:flex;flex-direction:column}
 .mod-pedal.r3k{{{cns}}} .r3k-hd{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;margin-bottom:10px}
 .mod-pedal.r3k{{{cns}}} .r3k-hd b{font-size:15px;letter-spacing:2px;color:#7d6bff;text-shadow:0 0 8px rgba(125,107,255,.35)}
 .mod-pedal.r3k{{{cns}}} .r3k-hd span{font-size:9px;letter-spacing:1.4px;color:rgba(200,206,216,.65);text-transform:uppercase}

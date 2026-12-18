@@ -103,7 +103,7 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **4.5**
 - New look in guky667's colours: violet and green for the name, outline, dividers, curve window and REMOTE badge (the Shift and Glide page colours stay). New knob, drawn as a vector sprite (SVG) that is lighter than the old PNG.
 - Readouts in the curve window: splices per second and the average splice match, refreshed about twice a second. They replace the "GLIDE CURVE" label. Two new output ports at the end (splice_rate, match); existing pedalboards keep working.
-- Taller face (320x600) so nothing gets cut off in the browser.
+- Face is 320x575: the bottom has a little headroom so nothing gets cut off in the browser.
 - Credits: the dual shifter was inspired by the Valeton GP-50's shifter (manual, README and recipe header).
 - Under the hood: one control table (src/controls.py) now generates the control ports, the MIDI CC map, the Gem's controls and the manual's tables, so they can't drift apart.
 - Sound check: the audio matches 4.4 bit for bit in all 56 test cases, mono and stereo. The readouts only count.
