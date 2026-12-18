@@ -1,6 +1,6 @@
 # RicocheT3K
 
-**Latest build can be installed from https://builder.mod.audio/install/4lfugxwc**
+**Latest build can be installed from https://builder.mod.audio/install/__md6j3t**
 
 A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on separate outputs), with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
 
@@ -25,7 +25,7 @@ Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
 | [`ricochet3k.mk`](ricochet3k.mk) | The complete plugin as one build recipe for MOD's online builder: DSP code, TTL files, pedal face, presets and manual |
 | [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
 | [`docs/INTERNALS.md`](docs/INTERNALS.md) | How the engine works inside: signal flow, splice search, Mix, glide, CPU |
-| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images |
+| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map, the Gem's controls and the manual's tables |
 | [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
 | [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
 | [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
@@ -33,7 +33,7 @@ Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Install
 
-The quickest way: open the [latest build](https://builder.mod.audio/install/4lfugxwc) and install it on your device. To build it yourself:
+The quickest way: open the [latest build](https://builder.mod.audio/install/__md6j3t) and install it on your device. To build it yourself:
 
 1. Download [`ricochet3k.mk`](ricochet3k.mk).
 2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
@@ -56,6 +56,8 @@ After updating to a newer version, remove the plugin from your pedalboard and ad
 | | Active / Glide | toggle | ACTIVE (top) is always shifted, blended by Mix. GLIDE (bottom) is shifted by Pitch 1 and glides while Up or Down is held |
 | | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
 | | Buffer | 12–48 ms, 1 ms steps (default 23) | Shifter window. Shorter is tighter, longer is smoother on low notes |
+
+The curve window's top line shows two readouts: **splices per second** and the average splice **match** (100% = identical waveforms). They help you pick a Buffer and don't change the sound.
 
 The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
 
@@ -97,6 +99,14 @@ Try it in your browser: **https://guky667.github.io/RicocheT3K/**
 Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
 
 ## Changelog
+
+**4.5**
+- New look in guky667's colours: violet and green for the name, outline, dividers, curve window and REMOTE badge (the Shift and Glide page colours stay). New knob, drawn as a vector sprite (SVG) that is lighter than the old PNG.
+- Readouts in the curve window: splices per second and the average splice match, refreshed about twice a second. They replace the "GLIDE CURVE" label. Two new output ports at the end (splice_rate, match); existing pedalboards keep working.
+- Face is 320x575: the bottom has a little headroom so nothing gets cut off in the browser.
+- Credits: the dual shifter was inspired by the Valeton GP-50's shifter (manual, README and recipe header).
+- Under the hood: one control table (src/controls.py) now generates the control ports, the MIDI CC map, the Gem's controls and the manual's tables, so they can't drift apart.
+- Sound check: the audio matches 4.4 bit for bit in all 56 test cases, mono and stereo. The readouts only count.
 
 **4.4**
 - Two outputs: Out L carries Pitch 1 and Out R carries Pitch 2, each at its Mix share, so both together are exactly the old mono sound. Mix works as before. In Glide mode Out L holds Pitch 1 and Out R carries the glide. The new output port goes at the end; existing connections to the old output now carry Pitch 1's share.
@@ -180,8 +190,9 @@ Made by **guky667**, with **Gemini** and **Claude**.
 
 - **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude.
 - **Glide:** inspired by the DigiTech Ricochet. Ricochet + TONE3000 = **RicocheT3K**.
+- **Dual shifter:** the two pitches blended by Mix were inspired by the Valeton GP-50's shifter.
 
-RicocheT3K is an independent project, not affiliated with or endorsed by TONE3000 or DigiTech. TONE3000, DigiTech and Ricochet are trademarks of their respective owners.
+RicocheT3K is an independent project, not affiliated with or endorsed by TONE3000, DigiTech or Valeton. TONE3000, DigiTech, Ricochet, Valeton and GP-50 are trademarks of their respective owners.
 
 Built with the [MOD plugin playbook](https://github.com/Kiwooky/MOD-plugin-playbook) (MIT) and MOD's [plugin cookbook](https://github.com/mod-audio/mod-plugin-cookbook) (MIT, © 2026 MOD Audio Limited). The recipe fetches [DPF](https://github.com/DISTRHO/DPF) (ISC) at build time.
 

@@ -1,6 +1,8 @@
 # Copyright (c) 2026 guky667, Gemini & Claude
 # Pitch-shifter engine ported from the TONE3000 plugin (https://github.com/tone-3000/tone3000-plugin):
 # Copyright (c) 2026 TONE3000. Used under the MIT License.
+# Glide inspired by the DigiTech Ricochet; dual shifter inspired by the Valeton GP-50's shifter.
+# Not affiliated with TONE3000, DigiTech or Valeton; all trademarks belong to their owners.
 # SPDX-License-Identifier: MIT
 # RICOCHET3K -- native mono TD-PSOLA pitch shifter LV2 plugin for MOD Dwarf.
 
@@ -49,8 +51,8 @@ define RICOCHET3K_THUMBNAIL_B64
 @@THUMBNAIL_B64@@
 endef
 
-define RICOCHET3K_KNOB_B64
-@@KNOB_B64@@
+define RICOCHET3K_KNOB_SVG
+@@KNOB_SVG@@
 endef
 
 define RICOCHET3K_FS_B64
@@ -95,8 +97,8 @@ define RICOCHET3K_INSTALL_TARGET_CMDS
 	base64 -d $(@D)/.s.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/screenshot-ricochet3k.png
 	$(file >$(@D)/.t.b64,$(RICOCHET3K_THUMBNAIL_B64))
 	base64 -d $(@D)/.t.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/thumbnail-ricochet3k.png
-	$(file >$(@D)/.k.b64,$(RICOCHET3K_KNOB_B64))
-	base64 -d $(@D)/.k.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/ricochet3k-knob.png
+	$(file >$(@D)/.k.svg,$(RICOCHET3K_KNOB_SVG))
+	cp $(@D)/.k.svg $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/ricochet3k-knob.svg
 	$(file >$(@D)/.f.b64,$(RICOCHET3K_FS_B64))
 	base64 -d $(@D)/.f.b64 > $($(PKG)_PKGDIR)/ricochet3k.lv2/modgui/ricochet3k-fs.png
 	$(file >$(@D)/.man.b64,$(RICOCHET3K_MANUAL_B64))

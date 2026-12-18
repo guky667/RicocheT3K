@@ -1,6 +1,8 @@
 """Assembles ricochet3k.mk from src/ (and the manual PDF in docs/).
 
-It also writes bela/RicocheT3K/R3kEngine.h: the DSP part of src/engine.cpp (everything
+First it refreshes every copy of the control table (src/controls.py, see tools/controls_gen.py):
+the control ports in src/lv2/ricochet3k.ttl, kCc in src/engine.cpp, and the Gem's R3kControls.h and
+R3kMidiMap.h. It also writes bela/RicocheT3K/R3kEngine.h: the DSP part of src/engine.cpp (everything
 before the LV2/MIDI glue) for the Bela Gem port, so both builds run the same engine.
 
 Usage:
@@ -15,6 +17,9 @@ import base64
 import pathlib
 import re
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import controls_gen  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / 'src' / 'recipe.mk.in'
@@ -33,7 +38,7 @@ BLOCKS = {
     'MODGUI_JS': 'src/modgui/script-ricochet3k.js',
     'SCREENSHOT_B64': 'src/modgui/screenshot-ricochet3k.png',
     'THUMBNAIL_B64': 'src/modgui/thumbnail-ricochet3k.png',
-    'KNOB_B64': 'src/modgui/ricochet3k-knob.png',
+    'KNOB_SVG': 'src/modgui/ricochet3k-knob.svg',
     'FS_B64': 'src/modgui/ricochet3k-fs.png',
     'MANUAL_B64': 'docs/RicocheT3K-manual.pdf',
 }
@@ -94,12 +99,19 @@ if __name__ == '__main__':
     if arg == '--split':
         split()
     elif arg == '--check':
+        for path, text in controls_gen.regen().items():
+            if path.read_text() != text:
+                sys.exit(f'{path.relative_to(ROOT)} differs from src/controls.py: edit the table, then run python3 tools/build.py')
         if build() != MK.read_text():
             sys.exit('ricochet3k.mk is out of date: run python3 tools/build.py and commit the result')
         if not BELA_ENGINE.exists() or bela_engine() != BELA_ENGINE.read_text():
             sys.exit('bela/RicocheT3K/R3kEngine.h is out of date: run python3 tools/build.py and commit the result')
         print('ricochet3k.mk and bela/RicocheT3K/R3kEngine.h are up to date with src/')
     else:
+        for path, text in controls_gen.regen().items():
+            if path.read_text() != text:
+                path.write_text(text)
+                print(f'updated {path.relative_to(ROOT)} from src/controls.py')
         MK.write_text(build())
         BELA_ENGINE.parent.mkdir(parents=True, exist_ok=True)
         BELA_ENGINE.write_text(bela_engine())

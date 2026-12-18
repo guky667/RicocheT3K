@@ -211,6 +211,7 @@ struct PitchShift {
   double hpA = 0, hpZ1 = 0, hpZ2 = 0, smA = 0, eHf = 0, minAcc = 1e9, maxAcc = 0;
   double cachedMin = 1e9, cachedMax = 0;
   int cellPos = 0, cellIdx = 0; bool cachedDirty = true;
+  int64_t statSplices = 0; double statNcc = 0.0;  // for the Splices / Match readouts; never affect the sound
   std::array<float, kHistCells> minH{}, maxH{};
   LR4 wetLP, wetLP2, dryHP;  // wetLP2: the right output's own low-pass (stereo)
 
@@ -589,6 +590,7 @@ struct PitchShift {
     v->sc.ready = false;
     double dest = double(written - 1) - (v->rA + double(jump));
     if (dest < 2.0 || dest > double(ring.sz) - 8.0) return;
+    ++statSplices; statNcc += clampV(v->sc.bestN, 0.0, 1.0);
     v->rB = v->rA + double(jump); v->fading = true;
     v->fadeLeft = std::max(1, len);
     double step = kPi / double(v->fadeLeft);
@@ -887,6 +889,8 @@ struct Inst {
   const float *step = nullptr, *glideMode = nullptr, *tone = nullptr, *buf = nullptr, *up = nullptr, *down = nullptr;
   const float* ctl[14] = {};  // control ports 2..13 by index, for MIDI out
   const float* remote = nullptr;
+  float *rateOut = nullptr, *matchOut = nullptr;  // readouts: splices per second, average match (%)
+  int64_t statClock = 0, statLast = 0; double statNccLast = 0.0;
   const r3k_lv2::AtomSequence* midiIn = nullptr;
   r3k_lv2::AtomSequence* midiOut = nullptr;
   uint32_t uMidi = 0, uSeq = 0;
@@ -981,6 +985,8 @@ void connectPort(LV2_Handle h, uint32_t port, void* d) {
     case 15: s->midiIn = static_cast<const r3k_lv2::AtomSequence*>(d); break;
     case 16: s->midiOut = static_cast<r3k_lv2::AtomSequence*>(d); break;
     case 17: s->outR = static_cast<float*>(d); break;
+    case 18: s->rateOut = static_cast<float*>(d); break;
+    case 19: s->matchOut = static_cast<float*>(d); break;
     default: break;
   }
   if (port >= 2 && port <= 13) s->ctl[port] = static_cast<const float*>(d);
@@ -1017,6 +1023,14 @@ void run(LV2_Handle h, uint32_t n) {
   }
   if (s->remoteIdle) { s->sh.hardReset(); s->remoteIdle = false; }  // old history is stale
   s->sh.process(s->out, s->outR, int(n));
+  // Readouts, refreshed every ~0.5 s: splices per second (both voices) and their average match (NCC, %).
+  s->statClock += n;
+  if (s->statClock >= int64_t(s->sh.sr * 0.5)) {
+    const int64_t k = s->sh.statSplices - s->statLast;
+    if (s->rateOut) *s->rateOut = float(double(k) * s->sh.sr / double(s->statClock));
+    if (s->matchOut) *s->matchOut = k > 0 ? float(100.0 * (s->sh.statNcc - s->statNccLast) / double(k)) : 0.0f;
+    s->statLast = s->sh.statSplices; s->statNccLast = s->sh.statNcc; s->statClock = 0;
+  }
 }
 void deactivate(LV2_Handle) {}
 void cleanup(LV2_Handle h) { delete static_cast<Inst*>(h); }

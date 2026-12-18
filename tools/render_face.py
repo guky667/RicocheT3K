@@ -21,7 +21,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GUI = ROOT / 'src' / 'modgui'
 BUILD = ROOT / 'build'
-W, H = 320, 580
+W, H = 320, 575
 FRAMES, KNOB = 65, 60  # knob sprite: 65 frames, drawn 60 px wide
 LV2 = rdflib.Namespace('http://lv2plug.in/ns/lv2core#')
 UNITS = rdflib.Namespace('http://lv2plug.in/ns/extensions/units#')
@@ -92,7 +92,7 @@ def main(args):
             k, v = a.split('=', 1)
             ps[k]['val'] = float(v)
     BUILD.mkdir(exist_ok=True)
-    for f in ('ricochet3k-knob.png', 'ricochet3k-fs.png'):
+    for f in ('ricochet3k-knob.svg', 'ricochet3k-fs.png'):
         shutil.copy(GUI / f, BUILD / f)
     (BUILD / 'face.html').write_text(page(ps))
     shot = BUILD / 'face.png'
@@ -109,8 +109,8 @@ def main(args):
         big.save(ROOT / 'images' / 'face.png')
         small = big.resize((W, H), Image.LANCZOS)
         small.quantize(256).save(GUI / 'screenshot-ricochet3k.png', optimize=True)
-        small.resize((35, 64), Image.LANCZOS).quantize(256).save(GUI / 'thumbnail-ricochet3k.png', optimize=True)
-        big.resize((300, 544), Image.LANCZOS).save(ROOT / 'src' / 'manual' / 'shot.jpg', quality=90)
+        small.resize((35, 63), Image.LANCZOS).quantize(256).save(GUI / 'thumbnail-ricochet3k.png', optimize=True)
+        big.resize((300, 539), Image.LANCZOS).save(ROOT / 'src' / 'manual' / 'shot.jpg', quality=90)
         print('updated images/face.png, src/modgui screenshot + thumbnail, src/manual/shot.jpg')
 
 
