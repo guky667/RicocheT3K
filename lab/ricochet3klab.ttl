@@ -1,0 +1,109 @@
+@prefix atom: <http://lv2plug.in/ns/ext/atom#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix midi: <http://lv2plug.in/ns/ext/midi#> .
+@prefix mod: <http://moddevices.com/ns/mod#> .
+@prefix pg: <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix urid: <http://lv2plug.in/ns/ext/urid#> .
+
+<urn:guky667:ricochet3k-lab>
+  a lv2:Plugin , lv2:PitchPlugin ;
+  doap:name "RicocheT3K Lab" ;
+  mod:brand "guky667" ;
+  mod:label "R3K Lab" ;
+  doap:license <http://opensource.org/licenses/MIT> ;
+  doap:maintainer [ foaf:name "guky667, Gemini & Claude" ; foaf:homepage <https://mod.audio> ] ;
+  rdfs:comment "Low-latency mono TD-PSOLA pitch shifter with two blendable pitches, quantized STEP and momentary Glide modes. Sends every control as MIDI CC, and has a Remote mode that turns it into a controller for another RicocheT3K." ;
+  lv2:minorVersion 4 ; lv2:microVersion 4 ;
+  lv2:optionalFeature lv2:hardRTCapable , urid:map ;
+  lv2:port [
+    a lv2:InputPort , lv2:AudioPort ; lv2:index 0 ; lv2:symbol "in" ; lv2:name "Audio In"
+  ] , [
+    a lv2:OutputPort , lv2:AudioPort ; lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out L (Pitch 1)"
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 2 ; lv2:symbol "pitch" ; pg:group <urn:guky667:ricochet3k-lab#g_shift> ; lv2:name "Pitch 1" ;
+    lv2:default 0.0 ; lv2:minimum -24.0 ; lv2:maximum 24.0 ;
+    pprops:rangeSteps 481 ;
+    units:unit [ a units:Unit ; rdfs:label "semitones" ; units:symbol "st" ; units:render "%.1f st" ]
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 3 ; lv2:symbol "mix" ; pg:group <urn:guky667:ricochet3k-lab#g_shift> ; lv2:name "Mix" ;
+    rdfs:comment "Blend from Pitch 1 (0%) to Pitch 2 (100%). In Glide mode: how much of the bent voice replaces Pitch 1 (0% mutes the glide, 50% harmony bend, 100% full glide)." ;
+    lv2:portProperty lv2:integer ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 100 ; units:unit units:pc
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 4 ; lv2:symbol "pitch2" ; pg:group <urn:guky667:ricochet3k-lab#g_shift> ; lv2:name "Pitch 2" ;
+    rdfs:comment "Second pitch. In Glide mode, Up/Down glide from Pitch 1 by this many semitones (sign ignored)." ;
+    lv2:default 0.0 ; lv2:minimum -24.0 ; lv2:maximum 24.0 ;
+    pprops:rangeSteps 481 ;
+    units:unit [ a units:Unit ; rdfs:label "semitones" ; units:symbol "st" ; units:render "%.1f st" ]
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 5 ; lv2:symbol "rise" ; pg:group <urn:guky667:ricochet3k-lab#g_glide> ; lv2:name "Rise" ;
+    lv2:default 150.0 ; lv2:minimum 0.0 ; lv2:maximum 1000.0 ; units:unit units:ms
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 6 ; lv2:symbol "curve" ; pg:group <urn:guky667:ricochet3k-lab#g_glide> ; lv2:name "Curve" ;
+    lv2:default 0.0 ; lv2:minimum -100.0 ; lv2:maximum 100.0 ;
+    pprops:rangeSteps 41 ; units:unit units:pc
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 7 ; lv2:symbol "fall" ; pg:group <urn:guky667:ricochet3k-lab#g_glide> ; lv2:name "Fall" ;
+    lv2:default 150.0 ; lv2:minimum 0.0 ; lv2:maximum 1000.0 ; units:unit units:ms
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 8 ; lv2:symbol "step" ; pg:group <urn:guky667:ricochet3k-lab#g_settings> ; lv2:name "STEP" ;
+    lv2:portProperty lv2:integer , lv2:toggled ; lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 9 ; lv2:symbol "glide" ; pg:group <urn:guky667:ricochet3k-lab#g_settings> ; lv2:name "Glide" ;
+    lv2:portProperty lv2:integer , lv2:toggled ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 10 ; lv2:symbol "tone" ; pg:group <urn:guky667:ricochet3k-lab#g_settings> ; lv2:name "Tone" ;
+    lv2:default 4000.0 ; lv2:minimum 1000.0 ; lv2:maximum 20000.0 ;
+    pprops:rangeSteps 191 ;
+    units:unit [ a units:Unit ; rdfs:label "hertz" ; units:symbol "Hz" ; units:render "%.0f Hz" ]
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 11 ; lv2:symbol "buffer" ; pg:group <urn:guky667:ricochet3k-lab#g_settings> ; lv2:name "Buffer" ;
+    lv2:portProperty lv2:integer ; lv2:default 23 ; lv2:minimum 12 ; lv2:maximum 48 ;
+    units:unit [ a units:Unit ; rdfs:label "milliseconds" ; units:symbol "ms" ; units:render "%d ms" ]
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 12 ; lv2:symbol "glide_up" ; pg:group <urn:guky667:ricochet3k-lab#g_glide> ; lv2:name "Glide Up" ;
+    lv2:portProperty lv2:integer , lv2:toggled , mod:preferMomentaryOnByDefault ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 13 ; lv2:symbol "glide_down" ; pg:group <urn:guky667:ricochet3k-lab#g_glide> ; lv2:name "Glide Down" ;
+    lv2:portProperty lv2:integer , lv2:toggled , mod:preferMomentaryOnByDefault ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 14 ; lv2:symbol "remote" ; pg:group <urn:guky667:ricochet3k-lab#g_settings> ; lv2:name "Remote" ;
+    rdfs:comment "Remote mode: no pitch shifting, the audio passes straight through and the plugin only sends its controls as MIDI CC (to drive another RicocheT3K)." ;
+    lv2:portProperty lv2:integer , lv2:toggled ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , atom:AtomPort ; lv2:index 15 ; lv2:symbol "midi_in" ; lv2:name "MIDI In" ;
+    rdfs:comment "Listens for the resync request (CC 26 on channel 1), which makes the plugin send every control again." ;
+    atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent
+  ] , [
+    a lv2:OutputPort , atom:AtomPort ; lv2:index 16 ; lv2:symbol "midi_out" ; lv2:name "MIDI Out" ;
+    rdfs:comment "Every control as MIDI CC on channel 1, sent whenever a value changes." ;
+    atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent
+  ] , [
+    a lv2:OutputPort , lv2:AudioPort ; lv2:index 17 ; lv2:symbol "out_r" ; lv2:name "Out R (Pitch 2)"
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 18 ; lv2:symbol "tracked" ; lv2:name "Tracked search" ;
+    lv2:portProperty lv2:integer , lv2:toggled ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:InputPort , lv2:ControlPort ; lv2:index 19 ; lv2:symbol "autobuf" ; lv2:name "Auto buffer" ;
+    lv2:portProperty lv2:integer , lv2:toggled ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1
+  ] , [
+    a lv2:OutputPort , lv2:ControlPort ; lv2:index 20 ; lv2:symbol "note_hz" ; lv2:name "Tracked note" ;
+    lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1500 ;
+    units:unit [ a units:Unit ; rdfs:label "hertz" ; units:symbol "Hz" ; units:render "%.0f Hz" ]
+  ] , [
+    a lv2:OutputPort , lv2:ControlPort ; lv2:index 21 ; lv2:symbol "buf_now" ; lv2:name "Buffer now" ;
+    lv2:default 23 ; lv2:minimum 12 ; lv2:maximum 48 ;
+    units:unit [ a units:Unit ; rdfs:label "milliseconds" ; units:symbol "ms" ; units:render "%.0f ms" ]
+  ] .
+
+<urn:guky667:ricochet3k-lab#g_shift> a pg:InputGroup ; lv2:index 0 ; lv2:symbol "g_shift" ; lv2:name "Shift" .
+<urn:guky667:ricochet3k-lab#g_glide> a pg:InputGroup ; lv2:index 1 ; lv2:symbol "g_glide" ; lv2:name "Glide" .
+<urn:guky667:ricochet3k-lab#g_settings> a pg:InputGroup ; lv2:index 2 ; lv2:symbol "g_settings" ; lv2:name "Settings" .

@@ -5,6 +5,8 @@ Usage:
   python3 tools/render_face.py --update   also refresh images/face.png, the modgui screenshot and
                                           thumbnail in src/modgui, and src/manual/shot.jpg
 Pass key=value pairs to render other control values, e.g. glide=1 mix=50 pitch2=12.
+  python3 tools/render_face.py --lab      the RicocheT3K Lab face (src/lab/modgui); with --update it refreshes
+                                          lab/face.png and the lab screenshot + thumbnail
 Needs Google Chrome or Chromium (set CHROME), rdflib and Pillow.
 """
 import json
@@ -19,16 +21,19 @@ import rdflib
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GUI = ROOT / 'src' / 'modgui'
-BUILD = ROOT / 'build'
-W, H = 320, 580
+LAB = '--lab' in sys.argv  # RicocheT3K Lab: src/lab/modgui, lab/ricochet3klab.ttl (from tools/build_lab.py)
+GUI = ROOT / 'src' / ('lab/modgui' if LAB else 'modgui')
+STEM = 'ricochet3klab' if LAB else 'ricochet3k'
+TTL = ROOT / 'lab' / 'ricochet3klab.ttl' if LAB else ROOT / 'src' / 'lv2' / 'ricochet3k.ttl'
+BUILD = ROOT / 'build' / 'lab' if LAB else ROOT / 'build'
+W, H = (320, 606) if LAB else (320, 580)
 FRAMES, KNOB = 65, 60  # knob sprite: 65 frames, drawn 60 px wide
 LV2 = rdflib.Namespace('http://lv2plug.in/ns/lv2core#')
 UNITS = rdflib.Namespace('http://lv2plug.in/ns/extensions/units#')
 
 
 def ports():
-    g = rdflib.Graph().parse(ROOT / 'src' / 'lv2' / 'ricochet3k.ttl', format='turtle')
+    g = rdflib.Graph().parse(TTL, format='turtle')
     out = {}
     for p in g.subjects(LV2['symbol'], None):
         if g.value(p, LV2['default']) is None:
@@ -59,10 +64,10 @@ def shown(p):
 
 
 def page(ps):
-    html = (GUI / 'icon-ricochet3k.html').read_text().replace('{{{cns}}}', '').replace('{{{ns}}}', '')
+    html = (GUI / f'icon-{STEM}.html').read_text().replace('{{{cns}}}', '').replace('{{{ns}}}', '')
     html = re.sub(r'\{\{#effect.*?\{\{/effect[^}]*\}\}', '', html)
-    css = (GUI / 'stylesheet-ricochet3k.css').read_text().replace('{{{cns}}}', '').replace('{{{ns}}}', '').replace('/resources/', '')
-    js = (GUI / 'script-ricochet3k.js').read_text()
+    css = (GUI / f'stylesheet-{STEM}.css').read_text().replace('{{{cns}}}', '').replace('{{{ns}}}', '').replace('/resources/', '')
+    js = (GUI / f'script-{STEM}.js').read_text()
     knobs = {s: [round((p['val'] - p['lo']) / (p['hi'] - p['lo']) * (FRAMES - 1)), shown(p)] for s, p in ps.items()}
     start = [{'symbol': s, 'value': p['val']} for s, p in ps.items()]
     return f'''<!doctype html><html><head><style>body{{margin:0;background:rgb(22,24,28);font-family:sans-serif}}{css}</style></head>
@@ -88,11 +93,11 @@ def chrome():
 def main(args):
     ps = ports()
     for a in args:
-        if '=' in a:
+        if '=' in a and not a.startswith('--'):
             k, v = a.split('=', 1)
             ps[k]['val'] = float(v)
-    BUILD.mkdir(exist_ok=True)
-    for f in ('ricochet3k-knob.png', 'ricochet3k-fs.png'):
+    BUILD.mkdir(parents=True, exist_ok=True)
+    for f in (f'{STEM}-knob.png', f'{STEM}-fs.png'):
         shutil.copy(GUI / f, BUILD / f)
     (BUILD / 'face.html').write_text(page(ps))
     shot = BUILD / 'face.png'
@@ -104,7 +109,14 @@ def main(args):
     if errs and errs.group(1):
         sys.exit(f'modgui script error: {errs.group(1)}')
     print(f'wrote {shot.relative_to(ROOT)}')
-    if '--update' in args:
+    if '--update' in args and LAB:
+        big = Image.open(shot).convert('RGB')
+        big.save(ROOT / 'lab' / 'face.png')
+        small = big.resize((W, H), Image.LANCZOS)
+        small.quantize(256).save(GUI / f'screenshot-{STEM}.png', optimize=True)
+        small.resize((35, 66), Image.LANCZOS).quantize(256).save(GUI / f'thumbnail-{STEM}.png', optimize=True)
+        print('updated lab/face.png and the lab modgui screenshot + thumbnail')
+    elif '--update' in args:
         big = Image.open(shot).convert('RGB')
         big.save(ROOT / 'images' / 'face.png')
         small = big.resize((W, H), Image.LANCZOS)
