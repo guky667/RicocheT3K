@@ -69,11 +69,11 @@ Values are scaled over each control's full range, MSB first and then the LSB on 
 
 ## Front panel (screen + gamepad)
 
-Optional. Without it the Gem follows the Dwarf (Source = MIDI).
+Optional. Without a gamepad the Gem follows the Dwarf, whatever Source says.
 
 ![Panel screens, rendered by the test](panel-screens.png)
 
-**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree) are skipped, and the scan only reads, so it can't write to an EEPROM. To pin one bus, set `kPanelBus` in `R3kI2c.h`. The console prints what the scan sees, for example `I2C scan: i2c-0:50(system) i2c-2:3d,50+OLED+PAD` (`(system)` = an address the board itself uses, skipped), and `panel found` once it opens the screen or pad. On the Gem Stereo the user I2C pins are P1.26 (SDA) and P1.28 (SCL). 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
+**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree, such as the board EEPROM at 0x50 on i2c-0) are skipped. The OLED is probed with one 0x00 byte; the gamepad with the seesaw's HW_ID handshake, and only accepted if a seesaw chip ID comes back. To pin one bus, set `kPanelBus` in `R3kI2c.h`. The console prints what the scan sees, for example `I2C scan: i2c-0:50(system) i2c-1:3d+OLED+PAD` (`(system)` = an address the board itself uses, skipped), and `panel found` once it opens the screen or pad. On Guky's Gem Stereo the panel is on i2c-1. 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
 
 **Buttons:**
 
@@ -99,7 +99,7 @@ Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz To
 
 **Header:** page name and page dots, then `BYP` (inverted) when bypassed, `PAD` or an inverted `DW` for the source, `STP`/`FLT` for the step mode. The screen dims after 30 s without a change and goes dark after 10 minutes; any button or Dwarf change wakes it.
 
-**Settings** (Source and the panel's values) are saved to `/root/RicocheT3K-panel.txt` 2 s after the last change and loaded at start. With no file the Gem starts on MIDI. Delete the file to go back to the defaults.
+**Settings** (Source and the panel's values) are saved to `/root/RicocheT3K-panel.txt` 2 s after the last change and loaded at start. With no file the Gem starts on PAD (the gamepad in control); while no gamepad is found it follows MIDI anyway. Delete the file to go back to the defaults.
 
 **Threads:** I2C runs in its own thread and never touches the audio thread. The two share only a few atomics: the panel writes values, Source, Bypass and a resync flag; the audio thread publishes the Dwarf's values for the screen.
 

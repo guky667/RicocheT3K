@@ -3,8 +3,8 @@
 //  - Adafruit 1.3" 128x64 OLED (SSD1306, 0x3D or 0x3C)
 // Both sit on the STEMMA QT / Qwiic chain. Only the panel thread calls these, never the audio thread.
 //
-// Finding the bus: unless kPanelBus is set, every /dev/i2c-N is probed without writing anything.
-// An address that the kernel's device tree already declares on a bus (a board or cape ID EEPROM,
+// Finding the bus: unless kPanelBus is set, every /dev/i2c-N is searched. The OLED is probed with
+// one 0x00 byte, the gamepad with the seesaw's own HW_ID handshake. An address that the kernel's device tree already declares on a bus (a board or cape ID EEPROM,
 // the audio codec) is skipped, so the gamepad's setup writes can never land in an EEPROM at 0x50.
 // Copyright (c) 2026 guky667, Gemini & Claude. SPDX-License-Identifier: MIT
 #pragma once
@@ -72,13 +72,22 @@ class Gamepad {
   static constexpr uint32_t kMask = (1u << 0) | (1u << 1) | (1u << 2) | (1u << 5) | (1u << 6) | (1u << 16);
 
   bool open(int bus) {
-    if (!I2cDev::probe(bus, kAddr) || !dev_.open(bus, kAddr)) return false;
+    // The seesaw doesn't answer a bare read, so it is found by its own handshake: STATUS/HW_ID,
+    // which must come back as a known seesaw chip ID. Never on an address the system declares.
+    if (declared(bus, kAddr) || !dev_.open(bus, kAddr)) return false;
     uint8_t id = 0;
-    if (!readReg(0x00, 0x01, &id, 1)) { dev_.close(); return false; }  // STATUS / HW_ID: any answer = present
+    lastId_ = -1;
+    if (!readReg(0x00, 0x01, &id, 1)) { dev_.close(); return false; }
+    lastId_ = id;
+    if (!seesawId(id)) { dev_.close(); return false; }
     // GPIO: inputs with pull-ups on the six button pins
     if (!writeMask(0x03) || !writeMask(0x0B) || !writeMask(0x05)) { dev_.close(); return false; }
     return true;
   }
+  // SAMD09 (0x55), ATtiny806/807/816/817/1616/1617 (0x84-0x89), ATtiny1614 etc. (0x8A-0x8F)
+  static bool seesawId(uint8_t id) { return id == 0x55 || (id >= 0x84 && id <= 0x8F); }
+  // For the scan report: -1 = nothing answered at 0x50 on the last try, else the ID it gave.
+  int lastId() const { return lastId_; }
   bool ok() const { return dev_.ok(); }
   int bus() const { return dev_.bus(); }
   // Returns the PadButton bits held now, or -1 if the read failed (unplugged).
@@ -110,6 +119,7 @@ class Gamepad {
     return dev_.read(out, n);
   }
   I2cDev dev_;
+  int lastId_ = -1;
 };
 
 // SSD1306 128x64 over I2C. Frame's memory layout is the controller's own, so a frame goes out as is.
@@ -164,7 +174,7 @@ class Oled {
   int level_ = 2;
 };
 
-// Finds the panel: the bus where the OLED and/or the gamepad answer (both, normally: one chain).
+// Finds the panel ("+PAD" in the report = the gamepad answered its handshake): the bus where the OLED and/or the gamepad answer (both, normally: one chain).
 // Returns a one-line report of what each bus showed, for the console.
 inline std::string findPanel(Oled& oled, Gamepad& pad) {
   std::string report;
@@ -177,10 +187,15 @@ inline std::string findPanel(Oled& oled, Gamepad& pad) {
     if (!pad.ok()) pad.open(bus);
     report += " i2c-" + std::to_string(bus) + ":";
     std::string seen;
-    for (int a : {0x3C, 0x3D, 0x50}) {
+    for (int a : {0x3C, 0x3D}) {
       char h[8]; std::snprintf(h, sizeof h, "%02x", a);
       if (declared(bus, a)) seen += std::string(seen.empty() ? "" : ",") + h + "(system)";
       else if (I2cDev::probe(bus, a)) seen += std::string(seen.empty() ? "" : ",") + h;
+    }
+    if (declared(bus, Gamepad::kAddr)) seen += std::string(seen.empty() ? "" : ",") + "50(system)";
+    else if (!pad.ok() && pad.lastId() >= 0) {  // something at 0x50 that isn't a seesaw
+      char h[16]; std::snprintf(h, sizeof h, "50(id %02x)", pad.lastId());
+      seen += std::string(seen.empty() ? "" : ",") + h;
     }
     report += seen.empty() ? "nothing" : seen;
     if (oled.ok() && oled.bus() == bus) report += "+OLED";
