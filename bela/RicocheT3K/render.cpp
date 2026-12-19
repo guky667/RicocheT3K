@@ -4,7 +4,7 @@
 //   MIDI  the Dwarf plugin's CCs (R3kMidiMap.h). The Gem sends CC 26 whenever a MIDI device
 //         appears (or on RESYNC), and the Dwarf answers with every value.
 //   PAD   the front panel (R3kPanel.h): a 128x64 OLED and the Mini I2C Gamepad. MIDI in is ignored.
-// Without a panel attached it follows the Dwarf (Source = MIDI).
+// Without a gamepad attached it follows the Dwarf, whatever Source says.
 //
 // Layout: R3kEngine.h   the DSP, generated from src/engine.cpp (never edit it here)
 //         R3kControls.h the 12 controls and their mapping to the engine
@@ -50,7 +50,9 @@ const char* const kSettingsPath = "/root/RicocheT3K-panel.txt";
 // the Dwarf; in PAD mode the panel writes them and the audio thread reads them.
 struct Shared {
   std::atomic<float> val[r3k::kNumCtl];
-  std::atomic<bool> pad{false}, bypass{false}, resync{false}, linked{false};
+  std::atomic<bool> pad{true}, padOk{false}, bypass{false}, resync{false}, linked{false};
+  // padOk: a gamepad is connected. Source = PAD with no gamepad still follows MIDI, so a Gem
+  // without a panel (or with the pad unplugged) is never stuck.
   std::atomic<int> midiCtl{-1};        // last control the Dwarf changed...
   std::atomic<uint32_t> midiSeq{0};    // ...and a counter, for the panel's "TONE 3.1 KHZ" note
 } gShared;
@@ -135,7 +137,7 @@ void saveSettings(const r3k::PanelState& st) {
 void loadSettings() {
   r3k::PanelState st;
   for (int i = 0; i < r3k::kNumCtl; ++i) st.val[i] = r3k::kCtlInfo[i].def;
-  st.pad = false;  // no file: follow the Dwarf, as without a panel
+  st.pad = true;  // no file: the gamepad is in control (MIDI is followed while no gamepad is found)
   if (FILE* f = std::fopen(kSettingsPath, "r")) {
     char text[1024]; const size_t n = std::fread(text, 1, sizeof text - 1, f); text[n] = 0;
     std::fclose(f);
@@ -173,6 +175,7 @@ void panelLoop() {
 
     uint32_t held = 0;
     if (pad.ok()) { const int64_t r = pad.read(); if (r < 0) pad.close(); else held = uint32_t(r); }
+    gShared.padOk.store(pad.ok());
     const bool wasPad = st.pad;
     const r3k::Panel::Out out = panel.update(ms, held, st);
     if (out.changed) {
@@ -210,7 +213,7 @@ bool setup(BelaContext* context, void*) {
   gBuf.assign(context->audioFrames, 0.0f);
   loadSettings();
   std::printf("RicocheT3K: %.0f Hz, %u-frame blocks, control from %s\n", context->audioSampleRate,
-              unsigned(context->audioFrames), gShared.pad.load() ? "the gamepad" : "MIDI (Dwarf)");
+              unsigned(context->audioFrames), gShared.pad.load() ? "the gamepad (MIDI until one is found)" : "MIDI (Dwarf)");
   scanPorts();  // devices already plugged in (the usual case)
   gScanTask = Bela_createAuxiliaryTask(scanLoop, 10, "r3k-midi-scan", nullptr);
   if (gScanTask) Bela_scheduleAuxiliaryTask(gScanTask);
@@ -220,7 +223,7 @@ bool setup(BelaContext* context, void*) {
 
 void render(BelaContext* context, void*) {
   const int nPorts = gNumPorts.load(std::memory_order_acquire);
-  const bool pad = gShared.pad.load(std::memory_order_relaxed);
+  const bool pad = gShared.pad.load(std::memory_order_relaxed) && gShared.padOk.load(std::memory_order_relaxed);
   gShared.linked.store(nPorts > 0, std::memory_order_relaxed);
 
   // MIDI in: applied in MIDI mode, drained and ignored in PAD mode
