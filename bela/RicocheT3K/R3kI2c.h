@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <fcntl.h>
 #include <linux/i2c.h>
 #include <linux/i2c-dev.h>
@@ -49,17 +50,16 @@ class I2cDev {
   int bus() const { return bus_; }
   int addr() const { return addr_; }
   // Something answers at this address. A read probe for 0x50-0x5F (as i2cdetect does, it writes
-  // nothing), an empty "quick" write elsewhere.
+  // nothing). Elsewhere one 0x00 byte is written: for the SSD1306 that is an empty command stream.
+  // (No SMBus "quick" write: the AM62's i2c-omap driver doesn't support zero-length transfers.)
   static bool probe(int bus, int addr) {
     if (declared(bus, addr)) return false;
     I2cDev d;
     if (!d.open(bus, addr)) return false;
     if (addr >= 0x50 && addr <= 0x5F) { uint8_t b; return d.read(&b, 1); }
-    i2c_smbus_ioctl_data q{};
-    q.read_write = I2C_SMBUS_WRITE; q.command = 0; q.size = I2C_SMBUS_QUICK; q.data = nullptr;
-    return ioctl(d.fd_, I2C_SMBUS, &q) == 0;
+    const uint8_t z = 0x00;
+    return d.write(&z, 1);
   }
-
  private:
   int fd_ = -1, bus_ = -1, addr_ = 0;
 };
@@ -165,14 +165,28 @@ class Oled {
 };
 
 // Finds the panel: the bus where the OLED and/or the gamepad answer (both, normally: one chain).
-inline void findPanel(Oled& oled, Gamepad& pad) {
+// Returns a one-line report of what each bus showed, for the console.
+inline std::string findPanel(Oled& oled, Gamepad& pad) {
+  std::string report;
   const int first = kPanelBus >= 0 ? kPanelBus : 0, last = kPanelBus >= 0 ? kPanelBus : 15;
   for (int bus = first; bus <= last && !(oled.ok() && pad.ok()); ++bus) {
     char path[24]; std::snprintf(path, sizeof path, "/dev/i2c-%d", bus);
     if (access(path, F_OK) != 0) continue;
+    if (access(path, R_OK | W_OK) != 0) { report += " i2c-" + std::to_string(bus) + ":no-access"; continue; }
     if (!oled.ok()) oled.open(bus);
     if (!pad.ok()) pad.open(bus);
+    report += " i2c-" + std::to_string(bus) + ":";
+    std::string seen;
+    for (int a : {0x3C, 0x3D, 0x50}) {
+      char h[8]; std::snprintf(h, sizeof h, "%02x", a);
+      if (declared(bus, a)) seen += std::string(seen.empty() ? "" : ",") + h + "(system)";
+      else if (I2cDev::probe(bus, a)) seen += std::string(seen.empty() ? "" : ",") + h;
+    }
+    report += seen.empty() ? "nothing" : seen;
+    if (oled.ok() && oled.bus() == bus) report += "+OLED";
+    if (pad.ok() && pad.bus() == bus) report += "+PAD";
   }
+  return report.empty() ? " no /dev/i2c-* buses" : report;
 }
 
 }  // namespace r3k
