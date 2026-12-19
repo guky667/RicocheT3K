@@ -149,12 +149,17 @@ void panelLoop() {
   r3k::Oled oled; r3k::Gamepad pad; r3k::Panel panel; r3k::Frame fb;
   uint32_t lastScan = 0, saveAt = 0, seenSeq = gShared.midiSeq.load();
   bool found = false;
+  std::string lastReport;
   panel.wake(nowMs());
   while (!gPanelStop.load()) {
     const uint32_t ms = nowMs();
     if ((!oled.ok() || !pad.ok()) && ms - lastScan > 2000) {  // at start, and after an unplug
       lastScan = ms;
-      r3k::findPanel(oled, pad);
+      const std::string report = r3k::findPanel(oled, pad);
+      if (report != lastReport) {  // print what the scan saw whenever it changes
+        lastReport = report;
+        std::printf("RicocheT3K: I2C scan:%s\n", report.c_str());
+      }
       if ((oled.ok() || pad.ok()) && !found) {
         found = true;
         std::printf("RicocheT3K: panel found (OLED %s, gamepad %s)\n", oled.ok() ? "yes" : "no", pad.ok() ? "yes" : "no");

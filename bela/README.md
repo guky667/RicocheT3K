@@ -73,7 +73,7 @@ Optional. Without it the Gem follows the Dwarf (Source = MIDI).
 
 ![Panel screens, rendered by the test](panel-screens.png)
 
-**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree) are skipped, and the scan only reads, so it can't write to an EEPROM. To pin one bus, set `kPanelBus` in `R3kI2c.h`. 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
+**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree) are skipped, and the scan only reads, so it can't write to an EEPROM. To pin one bus, set `kPanelBus` in `R3kI2c.h`. The console prints what the scan sees, for example `I2C scan: i2c-0:50(system) i2c-2:3d,50+OLED+PAD` (`(system)` = an address the board itself uses, skipped), and `panel found` once it opens the screen or pad. On the Gem Stereo the user I2C pins are P1.26 (SDA) and P1.28 (SCL). 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
 
 **Buttons:**
 
