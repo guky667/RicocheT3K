@@ -1,6 +1,6 @@
 # RicocheT3K
 
-**Latest build can be installed from https://builder.mod.audio/install/__md6j3t**
+**Latest build can be installed from https://builder.mod.audio/install/z9eqd138**
 
 A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on separate outputs), with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
 
@@ -33,7 +33,7 @@ Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Install
 
-The quickest way: open the [latest build](https://builder.mod.audio/install/__md6j3t) and install it on your device. To build it yourself:
+The quickest way: open the [latest build](https://builder.mod.audio/install/z9eqd138) and install it on your device. To build it yourself:
 
 1. Download [`ricochet3k.mk`](ricochet3k.mk).
 2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
