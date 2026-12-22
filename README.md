@@ -100,6 +100,10 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 
 ## Changelog
 
+**4.6**
+- Performance view: the pedal face there now works like the one on the pedalboard. The Glide Up/Down footswitches respond, and the Pitch labels, curve window, Splices/Match readouts and the STEP/GLIDE labels show up. mod-ui gives that view its own copy of the face, and the plugin's script now updates both.
+- No changes to the sound.
+
 **4.5**
 - New look in guky667's colours: violet and green for the name, outline, dividers, curve window and REMOTE badge (the Shift and Glide page colours stay). New knob, drawn as a vector sprite (SVG) that is lighter than the old PNG.
 - Readouts in the curve window: splices per second and the average splice match, refreshed about twice a second. They replace the "GLIDE CURVE" label. Two new output ports at the end (splice_rate, match); existing pedalboards keep working.
