@@ -1,15 +1,17 @@
 # RicocheT3K for the Valeton GP-50
 
-Unofficial firmware that turns a Valeton GP-50 into one thing only: a **RicocheT3K** pitch shifter. Two voices, -12 to +12 semitones, and a glide under your foot.
+Unofficial firmware that turns a Valeton GP-50 into one thing only: a **RicocheT3K** pitch shifter. Two voices, -24 to +24 semitones, and a glide under your foot.
+
+### ▶ [Try it in your browser](https://guky667.github.io/RicocheT3K/gp50/)
+
+Turn the knobs, press the buttons and hold the footswitch on an interactive drawing of the pedal.
 
 ![The pages on the pedal's screen](docs/screens.png)
-
-**Try the newer screen:** [screen.html](screen.html) is an interactive drawing of the pedal with the screen of the next build (R1.1.0f). Download it and open it in a browser. The manual and pictures here still describe R1.1.0d, so its pages, ranges and buttons differ in places.
 
 > [!WARNING]
 > **Flash at your own risk.** This is a hobby project, not a Valeton product. It isn't made, endorsed or supported by Valeton. It replaces your pedal's whole firmware, it may affect your warranty, and nobody here can promise it won't cause problems. Read the [disclaimer](#disclaimer) first.
 >
-> **Private build (R1.1.0d).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
+> **Private build (R1.1.0f).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
 
 ## What you lose
 
@@ -19,7 +21,7 @@ The GP-50 becomes a pitch shifter and nothing else. Amps, cabs, all other effect
 
 **There is nothing to install here, and no download is planned.** The finished file is mostly Valeton's own firmware, and sharing a changed copy needs their written permission, which we don't have. This branch holds only the manual and [notes on our own part of the work](KNOWLEDGE.md), as a record of a private hobby build.
 
-The build that was tested is R1.1.0d: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
+The build that was tested is R1.1.0f: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
 
 The output level is the volume of the preset that was active when you flashed, and it can't be changed on the pedal. Pick a preset with a sensible volume first.
 
@@ -36,11 +38,11 @@ The output level is the volume of the preset that was active when you flashed, a
 
 | | |
 |---|---|
-| **PARA**, turn | Pitch 1, on every page |
+| **PARA**, turn | Moves the pitches you hear together, keeping the distance between them. A silent pitch stays where it is |
 | **PARA**, click | STEP (whole semitones) or FLOAT (0.1 semitone steps) |
-| **SAVE** | SHIFT page |
-| **EXIT** | TONE page |
-| **GLOBAL** | GLIDE page |
+| **SAVE** | TONE page |
+| **EXIT/BT** | GLIDE page, with the curve |
+| **GLOBAL** | SHIFT page, the main one |
 | **DRUM** | Switches between GLIDE and ACTIVE mode |
 
 The three small knobs follow the page:
@@ -48,10 +50,16 @@ The three small knobs follow the page:
 | Page | Knob 1 | Knob 2 | Knob 3 |
 |---|---|---|---|
 | **SHIFT** | Pitch 1 | Mix | Pitch 2 |
-| **TONE** | Tone | Buffer | STEP / FLOAT |
 | **GLIDE** | Rise | Curve | Fall |
+| **TONE** | Tone | Gain | Buffer |
 
 Turn a knob fast to make bigger jumps.
+
+### The screen
+
+- The big numbers are the pitches: green is Pitch 1, violet is Pitch 2. When only one is heard, only that one shows. Turn the silent one and it appears faded for a moment.
+- The sign between them tells you the mode: `&` is both at once (ACTIVE), `/` is a glide up, `\` a glide down and `=` a glide between two equal pitches.
+- The animals follow the pitch, from a whale far below to a bee far above, with a cat at 0. The ones you can't hear are asleep. In bypass everything is grey and asleep.
 
 ### The two modes
 
@@ -69,18 +77,20 @@ Each mode remembers its own Mix.
 
 | Control | Range | Default | What it does |
 |---|---|---|---|
-| Pitch 1, Pitch 2 | -12 to +12 st | -4, +12 | The two pitches |
+| Pitch 1, Pitch 2 | -24 to +24 st | -4, +12 | The two pitches |
 | Mix | 0 to 100% | 100% in GLIDE, 0% in ACTIVE | See above |
-| Tone | 1 to 10 kHz | 4 kHz | Above this frequency you hear your original pick attack, which keeps it crisp |
+| Tone | 1 to 20 kHz | 4 kHz | Above this frequency you hear your original pick attack, which keeps it crisp. At 20 kHz it reads OFF and everything is shifted |
+| Gain | -12 to +12 dB | 0 dB | Input level, before the shifter. It works in bypass too |
 | Buffer | 12 to 32 ms | 23 ms | Longer tracks low strings more steadily, shorter feels tighter |
 | Rise, Fall | 0 ms to 1 s | 150 ms | Time to glide there and back |
 | Curve | -100 to +100 | 0 | 0 is a straight line, plus starts fast and lands softly, minus starts slowly and ends fast |
 
-The GLIDE page draws the curve as you change it. In STEP it's a staircase, because the glide moves in whole semitones.
+The GLIDE page draws the curve as you change it, upside down when the glide goes down and grey when no glide is ready. In STEP it's a staircase, because the glide moves in whole semitones.
 
 ### Good to know
 
 - At 0 st your signal passes through unshifted.
+- The heaviest settings, such as +24 and +17 together at Buffer 32, are close to our estimate of what the pedal can process, so they may tick.
 - Settings save themselves shortly after a change. The pedal always wakes up with the shifter on.
 - **Off:** hold SAVE + EXIT + GLOBAL for a few seconds. **On:** hold SAVE + GLOBAL.
 

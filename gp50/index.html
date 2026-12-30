@@ -68,9 +68,9 @@ dt{font-weight:700}dd{margin:0}
 <div class="knob s" id="k0" role="slider" tabindex="0" style="left:14%;top:38%"><i></i></div>
 <div class="knob s" id="k1" role="slider" tabindex="0" style="left:33.5%;top:38%"><i></i></div>
 <div class="knob s" id="k2" role="slider" tabindex="0" style="left:53%;top:38%"><i></i></div>
-<span class="t dim" style="left:72%;top:29.4%;font-size:2.5cqw">SAVE</span><button class="key" id="b0" aria-label="SAVE: SHIFT page" style="left:72%;top:32.4%"><i></i></button>
+<span class="t dim" style="left:72%;top:29.4%;font-size:2.5cqw">SAVE</span><button class="key" id="b0" aria-label="SAVE: TONE page" style="left:72%;top:32.4%"><i></i></button>
 <span class="t dim" style="left:88%;top:29.4%;font-size:2.5cqw">EXIT/BT</span><button class="key" id="b1" aria-label="EXIT: GLIDE page" style="left:88%;top:32.4%"><i></i></button>
-<span class="t dim" style="left:72%;top:36.6%;font-size:2.5cqw">GLOBAL</span><button class="key" id="b2" aria-label="GLOBAL: TONE page" style="left:72%;top:39.6%"><i></i></button>
+<span class="t dim" style="left:72%;top:36.6%;font-size:2.5cqw">GLOBAL</span><button class="key" id="b2" aria-label="GLOBAL: SHIFT page" style="left:72%;top:39.6%"><i></i></button>
 <span class="t dim" style="left:88%;top:36.6%;font-size:2.5cqw">DRUM</span><button class="key" id="b3" aria-label="DRUM: GLIDE or ACTIVE" style="left:88%;top:39.6%"><i></i></button>
 <span class="t" style="left:14%;top:58%;font-size:7cqw"><span style="font-size:4cqw;vertical-align:.18em">◁</span> A</span><b class="name" style="left:50%;top:58%">GP-50</b><span class="t" style="left:86%;top:58%;font-size:7cqw">B <span style="font-size:4cqw;vertical-align:.18em">▷</span></span>
 <button class="foot" id="fs1" aria-label="Footswitch A: bypass" style="left:19.5%;top:75.5%"><i></i></button>
@@ -84,9 +84,9 @@ dt{font-weight:700}dd{margin:0}
 <h2>Controls</h2>
 <dl>
 <dt>PARA</dt><dd>Turn to move the pitches you hear, together. Press for STEP or FLOAT</dd>
-<dt>SAVE</dt><dd>SHIFT page: Pitch 1, Mix, Pitch 2</dd>
+<dt>SAVE</dt><dd>TONE page: Tone, Gain, Buffer</dd>
 <dt>EXIT/BT</dt><dd>GLIDE page: Rise, Curve, Fall</dd>
-<dt>GLOBAL</dt><dd>TONE page: Tone, Gain, Buffer</dd>
+<dt>GLOBAL</dt><dd>SHIFT page: Pitch 1, Mix, Pitch 2</dd>
 <dt>DRUM</dt><dd>Switches between GLIDE and ACTIVE</dd>
 </dl>
 <p style="margin:14px 0">Grab a knob by its edge and turn it in a circle: one click every 15°. You can also scroll over it or use the arrow keys.</p>
@@ -179,7 +179,7 @@ for(let i=0;i<4;i++){const e=$('k'+i);let last=null,sum=0,moved=false,acc=0,cx=0
  e.addEventListener('wheel',v=>{v.preventDefault();acc-=v.deltaY;const n=Math.trunc(acc/40);if(n){acc=0;step(i,Math.sign(n))}},{passive:false});
  e.addEventListener('keydown',v=>{const m={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4}[v.key];if(m){v.preventDefault();step(i,m)}else if(i===3&&(v.key==='Enter'||v.key===' ')){v.preventDefault();S.step=!S.step;render()}})}
 const on=(id,f)=>$(id).addEventListener('click',()=>{f();render()});
-[0,1,2].forEach(i=>on('b'+i,()=>S.page=i));$('pow').addEventListener('click',power);on('b3',()=>S.glide=!S.glide);on('fs1',()=>S.byp=!S.byp);
+[2,1,0].forEach((g,i)=>on('b'+i,()=>S.page=g));$('pow').addEventListener('click',power);on('b3',()=>S.glide=!S.glide);on('fs1',()=>S.byp=!S.byp);
 
 const hold=v=>{if(S.held!==v){S.held=v;render()}},f2=$('fs2');
 f2.addEventListener('pointerdown',e=>{f2.setPointerCapture(e.pointerId);hold(true)});for(const u of['pointerup','pointercancel','blur'])f2.addEventListener(u,()=>hold(false));

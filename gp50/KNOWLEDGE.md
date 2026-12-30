@@ -17,9 +17,10 @@ their owner. Modifying your pedal's firmware is at your own risk.
 | R1.1.0a (test1) | Official V1.1.0 + RicocheT3K as one extra effect in the DLY block, -24..+12 st, one voice, Dry level | Worked first time, "sounds perfect". The buzz heard on the Dwarf rig was gone |
 | R1.1.0b (test2) | Effect moved to the PRE block, -12..+12, two entries: full splice search and a lighter "Lite" search | Stress-tested, "10/10". A rare xrun tick on clean tones only, inaudible on high gain |
 | R1.1.0c (solo1) | Pedal does only RicocheT3K: one voice + Dry, own screen and buttons, everything else stripped | No xrun tick. Kept as a fallback |
-| **R1.1.0d (solo2)** | Two voices + Mix + Glide, as close to the Dwarf plugin as the pedal allows; no Dry control | **Final.** Owner: "absolutely glorious", every mode works, nothing left to improve |
+| R1.1.0d (solo2) | Two voices + Mix + Glide, as close to the Dwarf plugin as the pedal allows; no Dry control | Owner: "absolutely glorious", every mode works |
+| **R1.1.0f (solo4)** | -24..+24 st, Tone up to 20 kHz (off), Gain, a new screen with animals and a power-on animation | On the owner's pedal now |
 
-The manual for R1.1.0d is in [README.md](README.md).
+The manual for R1.1.0f is in [README.md](README.md), and its screen can be [tried in a browser](https://guky667.github.io/RicocheT3K/gp50/).
 
 ## The platform
 
@@ -42,7 +43,8 @@ The manual for R1.1.0d is in [README.md](README.md).
   - Keep scalar state fields first in the state struct. Cheaper addressing saved about 2k
     instructions per block.
   - Worst case, emulated: one voice about 66-92k cycles per block; two voices or glide about
-    118-142k. That fits comfortably in real time.
+    118-142k within -12..+12 st. That fits comfortably in real time. Two high voices at the longest
+    Buffer (+24 and +17 at 32 ms) reach about 277k, right at the limit of about 279k.
   - The full search peaked around 80k instructions per block in the first two builds. The Lite
     search (fewer coarse candidates) peaked around 66k.
 - **Idle:** shifting is bypassed at 0 st, and an unused voice sleeps at Mix 0% or 100%, as on the
@@ -56,17 +58,18 @@ The final build does one thing only: the shifter, with our own screen pages in t
 font. Amps, cabs, other effects, gate, looper, drums and USB audio are gone. Bypass is a 64-sample
 crossfade, and settings save themselves shortly after a change.
 
-- **Layout decided with the owner** (a "ruler" style, green #97ff38 and violet #7d6bff):
+- **Layout decided with the owner** (green #97ff38 and violet #7d6bff):
   - Left footswitch = bypass (green LED).
   - Right footswitch = hold to glide (violet LED when armed). The LED's red + blue mix shows as
     lavender, which was accepted.
-  - PARA turn = Pitch 1 on every page; PARA click = STEP / FLOAT.
-  - SAVE / EXIT / GLOBAL = SHIFT / TONE / GLIDE pages; DRUM = GLIDE / ACTIVE.
+  - PARA turn = moves the pitches you hear together; PARA click = STEP / FLOAT.
+  - SAVE / EXIT / GLOBAL = TONE / GLIDE / SHIFT pages; DRUM = GLIDE / ACTIVE.
   - Each mode remembers its own Mix (GLIDE starts at 100%, ACTIVE at 0%).
   - With only one glide footswitch, the glide goes to Pitch 2 *with its sign* (+12 climbs, -12
     dives).
-  - At Mix 0% only Pitch 1 is shown, and the "+" between the pitches turns into an arrow in GLIDE
-    mode.
+  - Only the pitches you hear are shown, always at the same size. `&` between them means both at
+    once; `/` and `\` mean a glide up or down.
+  - The big animals are low pitches and the small ones high; they sleep when their pitch is silent.
 - **Testing before flashing:** the shifter's sound, its load and the page logic were all checked in
   emulation first. Nothing was flashed until it passed.
 
