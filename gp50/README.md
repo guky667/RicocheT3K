@@ -4,6 +4,8 @@ Unofficial firmware that turns a Valeton GP-50 into one thing only: a **RicocheT
 
 ![The pages on the pedal's screen](docs/screens.png)
 
+**Try the newer screen:** [screen.html](screen.html) is an interactive drawing of the pedal with the screen of the next build (R1.1.0f). Download it and open it in a browser. The manual and pictures here still describe R1.1.0d, so its pages, ranges and buttons differ in places.
+
 > [!WARNING]
 > **Flash at your own risk.** This is a hobby project, not a Valeton product. It isn't made, endorsed or supported by Valeton. It replaces your pedal's whole firmware, it may affect your warranty, and nobody here can promise it won't cause problems. Read the [disclaimer](#disclaimer) first.
 >
