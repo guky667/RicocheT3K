@@ -28,6 +28,7 @@ Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
 | [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map, the Gem's controls and the manual's tables |
 | [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
 | [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
+| [`gp50/`](gp50/README.md) | **GP-50 branch only:** RicocheT3K as custom firmware for the Valeton GP-50: the manual and engineering notes. No firmware file, installer or Valeton code |
 | [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
 | [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
 
