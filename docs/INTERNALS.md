@@ -135,7 +135,7 @@ Port 0 is the audio in, port 1 Out L (Pitch 1), port 17 Out R (Pitch 2). Ports 1
 
 Ports 18 and 19 are outputs for the face's readouts. Each splice (step 5 above, both voices) bumps a counter and adds its NCC; about every 0.5 s `run()` turns the counts since the last update into **splices per second** (port 18) and the **average match** in % (port 19). That is two adds per splice and one division per half second, and nothing reads them back, so the sound can't change.
 
-Ranges, defaults, steps and CCs of ports 2 to 13 live in one table, [`src/controls.py`](../src/controls.py). `tools/build.py` writes it into the TTL, the engine's MIDI map and the Gem headers.
+Ranges, defaults, steps and CCs of ports 2 to 13 live in one table, [`src/controls.py`](../src/controls.py). `tools/build.py` writes it into the TTL and the engine's MIDI map.
 
 ## How we know it sounds the same
 

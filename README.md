@@ -16,7 +16,16 @@ A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on sep
 - **MIDI out:** every control goes out as a CC (14-bit for the fine ones) whenever it changes, and a **Remote** switch turns the pedal into a pure controller for another RicocheT3K
 - **Six factory presets** and a PDF manual built in
 
-Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
+Version **4.6**. Builds for the MOD Dwarf, Duo and Duo X.
+
+## Other devices
+
+This branch is the home of the MOD Dwarf plugin. Each other device has its own branch:
+
+| Device | Branch | Demo |
+| --- | --- | --- |
+| Bela Gem Stereo | [`Bela-Gem-Stereo`](https://github.com/guky667/RicocheT3K/tree/Bela-Gem-Stereo): the same engine as a standalone project, with its own screen and gamepad or controlled by the Dwarf over MIDI | [Try it](https://guky667.github.io/RicocheT3K/gem/) |
+| Valeton GP-50 | [`GP-50`](https://github.com/guky667/RicocheT3K/tree/GP-50): manual and notes of a private build (no firmware) | [Try it](https://guky667.github.io/RicocheT3K/gp50/) |
 
 ## Files
 
@@ -25,10 +34,8 @@ Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
 | [`ricochet3k.mk`](ricochet3k.mk) | The complete plugin as one build recipe for MOD's online builder: DSP code, TTL files, pedal face, presets and manual |
 | [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
 | [`docs/INTERNALS.md`](docs/INTERNALS.md) | How the engine works inside: signal flow, splice search, Mix, glide, CPU |
-| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map, the Gem's controls and the manual's tables |
-| [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
-| [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
-| [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
+| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map and the manual's tables |
+| [`tests/`](tests/README.md) | Null test, recipe check and MIDI test, run by GitHub Actions on every pull request |
 | [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
 
 ## Install
@@ -96,7 +103,7 @@ All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 23 ms, and STEP unless
 
 Try it in your browser: **https://guky667.github.io/RicocheT3K/**
 
-Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
+Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page lives on the [`website`](https://github.com/guky667/RicocheT3K/tree/website) branch.
 
 ## Changelog
 
