@@ -3,14 +3,14 @@
 tools/build.py turns it into:
   - the control ports in src/lv2/ricochet3k.ttl
   - the MIDI CC map in src/engine.cpp (kCc)
-  - the Gem's model and CC map in bela/RicocheT3K/R3kControls.h and R3kMidiMap.h
   - the Range column and the CC table of the manual (via tools/manual.py)
+The Bela-Gem-Stereo branch copies it too, with its own tools/sync_engine.py.
 Change a range, default, step or CC here, run python3 tools/build.py, and every copy follows.
 `build.py --check` (run by CI) fails if any copy was edited by hand.
 
 Fields
   port, sym, name   LV2 index, symbol and name
-  short             name on the Gem panel (R3kControls.h)
+  short             short name, used in generated comments and by the Bela Gem
   label             name in the manual's tables
   group             shift | glide | settings
   lo, hi, default   range and default value
@@ -64,7 +64,3 @@ C = [
          lo=0, hi=1, default=0, grid=0.0, kind='momentary', cc=25, fine=False, instant=True,
          steps=None, unit=None, comment=None, range='footswitch'),
 ]
-
-# C++ enum names for the Gem model (R3kControls.h), in table order
-ENUM = ['kPitch1', 'kMix', 'kPitch2', 'kRise', 'kCurve', 'kFall', 'kStep', 'kGlideMode', 'kTone', 'kBuffer',
-        'kGlideUp', 'kGlideDown']

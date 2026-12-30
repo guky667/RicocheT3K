@@ -3,8 +3,8 @@
 RicocheT3K is a low-latency pitch shifter for MOD devices (built and tested on the MOD Dwarf):
 two pitches blended by Mix, STEP/FLOAT tuning, momentary glide footswitches with a shapeable
 curve, MIDI CC out and a Remote mode. It ships as **one build recipe, `ricochet3k.mk`**, which
-people upload to MOD's online builder (builder.mod.audio). The same engine also runs on a Bela
-Gem Stereo (`bela/`).
+people upload to MOD's online builder (builder.mod.audio). This branch holds
+only the Dwarf plugin: see "Branches" below for the other devices.
 
 It is a hobby project by guky667, built with Gemini and Claude. This file holds what earlier
 sessions learned the hard way. Read it before changing anything, then read
@@ -14,9 +14,8 @@ sessions learned the hard way. Read it before changing anything, then read
 
 1. **Never change the plugin URI `urn:guky667:ricochet3k`.** The plugin is published: a new
    URI means a different plugin, and every saved pedalboard loses it.
-2. **Never edit generated files by hand.** These are `ricochet3k.mk`,
-   `bela/RicocheT3K/R3kEngine.h`, and the control-table regions listed under "Generated
-   files" below. Edit `src/`, then run `python3 tools/build.py`. CI fails if anything is out
+2. **Never edit generated files by hand.** These are `ricochet3k.mk`
+   and the control-table regions listed under "Generated files" below. Edit `src/`, then run `python3 tools/build.py`. CI fails if anything is out
    of sync.
 3. **Performance work must not change the sound.** Speed-ups, refactors and cleanups must
    pass the null test bit for bit (`tests/run.sh`). A change that is meant to change the
@@ -44,11 +43,8 @@ sessions learned the hard way. Read it before changing anything, then read
 | `src/manual/manual.tmpl.html` | Manual template, printed to `docs/RicocheT3K-manual.pdf` |
 | `src/recipe.mk.in` | Recipe skeleton: DPF pin, compile and install commands, `@@BLOCK@@` markers |
 | `tools/` | `build.py`, `controls_gen.py`, `manual.py`, `render_face.py`, `knob_svg.py` (see `tools/README.md`) |
-| `tests/` | Null test, recipe check, MIDI test, Bela checks (see `tests/README.md`) |
-| `bela/RicocheT3K/` | Bela Gem project; `R3kEngine.h` is generated from `src/engine.cpp` |
+| `tests/` | Null test, recipe check, MIDI test (see `tests/README.md`) |
 | `docs/INTERNALS.md` | Signal flow, splice search, Mix, glide, CPU: read it before touching the engine |
-| `index.html` | Interactive glide curve guide, served by GitHub Pages from the repo root (keep it there) |
-| `gp50/index.html` | Interactive drawing of the GP-50 build, served by GitHub Pages at `/gp50/`. The `GP-50` branch has the same file: change both |
 
 ## Everyday workflow
 
@@ -61,7 +57,6 @@ python3 tools/build.py --check          # what CI runs
 python3 tests/check_recipe.py
 tests/run.sh origin/main                # null test: add --arm for aarch64 under qemu, --stereo for the L+R check
 tests/midi_test.sh
-tests/bela_test.sh                      # needs libasound2-dev; g++-aarch64-linux-gnu for the ARM compile
 ```
 
 Needs Python 3 with `rdflib` and `Pillow`, Chrome or Chromium (set `CHROME`), g++, `lv2-dev`,
@@ -71,10 +66,8 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
 ### Generated files
 
 - `src/controls.py` → the control port blocks in `src/lv2/ricochet3k.ttl`, `kCc` in
-  `src/engine.cpp`, `enum Ctl` + `kCtlInfo` in `bela/RicocheT3K/R3kControls.h`, `kCcInfo` in
-  `R3kMidiMap.h`, and the manual's Range column (`@@RANGE_<SYM>@@`) and CC table
+  `src/engine.cpp`, and the manual's Range column (`@@RANGE_<SYM>@@`) and CC table
   (`@@CC_TABLE@@`). To change a range, default, step or CC, edit the table only.
-- `src/engine.cpp` (everything from `namespace {` up to `// MIDI out:`) → `bela/RicocheT3K/R3kEngine.h`.
 - `src/**` + `docs/RicocheT3K-manual.pdf` → `ricochet3k.mk`.
 
 ## Versioning and releases
@@ -102,7 +95,8 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
 - The Dwarf's builder uses Linaro **GCC 7.5** for aarch64 (Cortex-A35), and its target flags
   include `-ffast-math -fno-finite-math-only -ftree-vectorize -funroll-loops` on top of the
   recipe's `-O3 -std=c++14`. Code must compile as C++14 under GCC 7.5 and stay correct under
-  fast-math. The Bela build uses C++11, so the engine part of `engine.cpp` must stay C++11-clean.
+  fast-math. The Bela Gem copies the engine part of `engine.cpp` (from `namespace {` up to
+  `// MIDI out:`, keep those two markers) and builds it as C++11, so that part must stay C++11-clean.
 - `-ffast-math` is what vectorises the hot `dotXY` loop (NEON `fmla`). With plain `-O3` it
   doesn't vectorise. Check performance claims with the builder's flags (`tests/run.sh --arm`
   uses them).
@@ -161,21 +155,6 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
 - **Glide footswitches** are JS-driven momentary buttons (`r-mom`), not mod-ui switches. mod-ui
   switches latch.
 
-## Bela Gem port
-
-- `bela/RicocheT3K/` is the complete Bela project. Its engine is generated; its controls and
-  CC map are generated from `src/controls.py`. Output is mono on Left only (both pitches
-  mixed); there's no glide on the Gem yet.
-- Control comes from the front panel (128×64 SSD1306 OLED + Adafruit seesaw gamepad over I2C)
-  or from the Dwarf plugin's MIDI out, one source at a time. The Gem never talks back to the
-  Dwarf, except to send the CC 26 resync request.
-- The panel runs on its own `std::thread` and shares atomics with the audio thread: slow I2C
-  work never runs in `render()`.
-- The I2C probe uses one written byte, because the AM62's i2c-omap doesn't support SMBus
-  quick-write. The gamepad is found by its seesaw HW_ID handshake.
-- `tests/bela_test.sh` proves the Gem path is bit-exact against the plugin at 16-frame
-  blocks. Keep it that way.
-
 ## Test gotchas
 
 - In a test driver, time knob moves from the middle of a block (`(b + 0.5) / sr`). Under
@@ -217,11 +196,23 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
   stand for.
 - Update `docs/INTERNALS.md` when the engine changes.
 
-## The GP-50 branch
+## Branches
 
-The `GP-50` branch adds `gp50/`: the manual and notes for RicocheT3K as a private, one-pedal build
-for the Valeton GP-50. It holds docs about our own work only. **Never commit any of these to this
-repository:** a GP-50 firmware file (`.bin`), an installer or patch, the build's screen or audio
-source, any Valeton code, or details of how Valeton's firmware works inside (file structure,
-memory layout, button codes). The owner decided this on 2026-12-30 after looking into software
-copyright; `gp50/KNOWLEDGE.md` on that branch explains why.
+Each device has its own branch, and each branch holds only its own files (the owner's decision,
+2026-12-30):
+
+| Branch | What it holds |
+| --- | --- |
+| `main` | The MOD Dwarf plugin |
+| `Bela-Gem-Stereo` | The Bela project. It carries a copy of this engine and control table |
+| `GP-50` | Manual and notes of a private Valeton GP-50 build |
+| `website` | Every interactive page (glide guide, GP-50 and Gem demos), served by GitHub Pages |
+
+- **Never merge one of these branches into another.** They share history, so a merge would delete
+  files or bring another device's files back.
+- **After an engine or control change here,** the Gem's branch doesn't follow on its own. Run
+  `python3 tools/sync_engine.py` there, test, and open a PR into `Bela-Gem-Stereo`.
+- **Never commit any of these to this repository, on any branch:** a GP-50 firmware file (`.bin`), an
+  installer or patch, the build's screen or audio source, any Valeton code, or details of how
+  Valeton's firmware works inside (file structure, memory layout, button codes). The owner decided
+  this on 2026-12-30 after looking into software copyright; `KNOWLEDGE.md` on `GP-50` explains why.

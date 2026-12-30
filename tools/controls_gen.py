@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Run the table's source directly: no import, so no __pycache__ that could serve a stale copy
 _ns = {}
 exec(compile((ROOT / 'src' / 'controls.py').read_text(), 'src/controls.py', 'exec'), _ns)
-C, ENUM = _ns['C'], _ns['ENUM']
+C = _ns['C']
 
 UNIT_LONG = {
     'st': 'units:unit [ a units:Unit ; rdfs:label "semitones" ; units:symbol "st" ; units:render "%.1f st" ]',
@@ -82,33 +82,6 @@ def engine_cc():
     return 'constexpr int kNumCc = %d, kResyncCc = 26;\nconstexpr CcMap kCc[kNumCc] = {\n%s\n};' % (len(C), '\n'.join(rows))
 
 
-# ---- bela/RicocheT3K/R3kControls.h: enum + kCtlInfo ----
-def gem_enum():
-    return 'enum Ctl { %s, kNumCtl };' % ', '.join(ENUM)
-
-
-def gem_info():
-    rows = []
-    for c in C:
-        row = '  {"%s", %s, %s, %s, %s, %s},' % (c['short'], _cf(c['lo']), _cf(c['hi']), _cf(c['default']), _cf(c['grid']),
-                                                str(c['kind'] in ('toggle', 'momentary')).lower())
-        if c['sym'] == 'buffer':
-            row += '  // ms'
-        rows.append(row)
-    return 'constexpr CtlInfo kCtlInfo[kNumCtl] = {\n%s\n};' % '\n'.join(rows)
-
-
-# ---- bela/RicocheT3K/R3kMidiMap.h: kCcInfo ----
-def gem_cc():
-    rows = []
-    for c in C:
-        row = '  {%d, %s, %s},' % (c['cc'], str(c['fine']).lower(), str(c['instant']).lower())
-        extra = '(+%d LSB)' % (c['cc'] + 32) if c['fine'] else ('(momentary)' if c['kind'] == 'momentary' else '')
-        note = _cc_name(c).ljust(13) + extra if extra else _cc_name(c)
-        rows.append(row.ljust(23) + '// ' + note)
-    return 'constexpr CcInfo kCcInfo[kNumCtl] = {\n%s\n};' % '\n'.join(rows)
-
-
 # ---- manual: the MIDI CC table (3 columns, filled top to bottom) ----
 def manual_cc_table():
     n = len(C)
@@ -155,10 +128,4 @@ def regen():
     p = ROOT / 'src' / 'engine.cpp'
     out[p] = _swap(p.read_text(), r'^constexpr int kNumCc = ', engine_cc(), p)
 
-    p = ROOT / 'bela' / 'RicocheT3K' / 'R3kControls.h'
-    t = re.sub(r'^enum Ctl \{.*\};$', gem_enum(), p.read_text(), count=1, flags=re.M)
-    out[p] = _swap(t, r'^constexpr CtlInfo kCtlInfo\[', gem_info(), p)
-
-    p = ROOT / 'bela' / 'RicocheT3K' / 'R3kMidiMap.h'
-    out[p] = _swap(p.read_text(), r'^constexpr CcInfo kCcInfo\[', gem_cc(), p)
     return out
