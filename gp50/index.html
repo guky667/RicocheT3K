@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RicocheT3K GP-50 screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--v:#7d6bff;--g:#97ff38;--k:#0e0b1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--v);color:var(--k);font:500 16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:28px max(24px,4vw) 48px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:48px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);gap:28px}}
+h1{font-size:clamp(30px,4.4vw,42px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:20px;margin:22px 0 8px;line-height:1.2}
+p{margin:0 0 10px;max-width:60ch}
+canvas{display:block;width:100%;aspect-ratio:5/4;image-rendering:pixelated}
+:focus-visible{outline:3px solid var(--g);outline-offset:3px}
+/* the pedal: everything sits at the percentages of the real one, sizes in % of its width (cqw) */
+.pedal{container-type:inline-size;position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:82/122;user-select:none;-webkit-user-select:none;color:#e4e2ea}
+.shell{position:absolute;inset:0;border-radius:2.2cqw 2.2cqw 3cqw 3cqw;background:linear-gradient(#4a4950,#3d3c43 3%,#34333a 42%,#2a292f 45%,#25242a 48%,#413f48 53%,#3b3942 60%,#35333c 88%,#4b4954 90%,#2f2e34 92%,#27262b);box-shadow:0 5cqw 8cqw #0e0b1c88,inset .3cqw 0 .5cqw #ffffff1c,inset -.3cqw 0 .5cqw #0006}
+.jack{position:absolute;width:3cqw;height:8.5cqw;background:linear-gradient(90deg,#8d8b90,#e3e1e4 45%,#77757b);border-radius:.8cqw}
+.plate{position:absolute;left:3%;right:3%;top:3%;height:40.5%;border-radius:2cqw;background:linear-gradient(#1c1b20,#131217 60%,#0e0d11);box-shadow:inset 0 .2cqw .4cqw #000c,0 .2cqw 0 #ffffff14}
+.pedal b,.pedal span.t{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:500;line-height:1;letter-spacing:.06em}
+.dim{color:#77757e}
+.glass{position:absolute;left:10%;top:7.5%;width:45.5%;background:#000;padding:1cqw;border-radius:.8cqw}
+.knob{position:absolute;transform:translate(-50%,-50%);border-radius:50%;cursor:grab;touch-action:none;background:#08080a;box-shadow:0 2cqw 2.4cqw #000d,0 .9cqw 0 #0b0b0d}
+.knob:active{cursor:grabbing}
+.knob::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+.knob i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#29282d 0 7.5deg,#0c0c0e 7.5deg 15deg)}
+.knob::after{content:"";position:absolute;inset:7%;border-radius:50%;background:linear-gradient(155deg,#3b3a40,#1b1a1e 55%,#141317);box-shadow:inset 0 .25cqw .3cqw #ffffff26;pointer-events:none}
+.knob.down::after{inset:9%;filter:brightness(.8)}
+.s{width:12.4cqw;height:12.4cqw}.l{width:18cqw;height:18cqw}
+.key{position:absolute;transform:translate(-50%,-50%);width:max(8.4cqw,36px);height:max(8.4cqw,36px);border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%;touch-action:manipulation}
+.key i{width:4.2cqw;height:4.2cqw;border-radius:50%;background:radial-gradient(circle at 45% 30%,#4a494f,#1f1e22 70%);box-shadow:0 .6cqw .6cqw #000,0 0 0 .4cqw #050506}
+.key:active i{transform:translateY(.4cqw) scale(.94);box-shadow:0 0 .3cqw #000,0 0 0 .4cqw #050506}
+.foot{position:absolute;transform:translate(-50%,-50%);width:30cqw;height:30cqw;border-radius:50%;border:0;padding:0;cursor:pointer;touch-action:none;background:#26252c;box-shadow:inset 0 0 0 .3cqw #111016;transition:background .08s}
+.foot.g{background:#7bf01c;box-shadow:0 0 5cqw #97ff38aa,inset 0 0 1.4cqw #eaffd0}
+.foot.v{background:#a99cff;box-shadow:0 0 5cqw #a99cffaa,inset 0 0 1.4cqw #fff}
+.foot::before{content:"";position:absolute;inset:10%;border-radius:50%;background:repeating-conic-gradient(from 38deg,#6f6c70 0 7deg,#d9d6d6 7deg 14deg,#a9a6a6 45deg,#e6e3e2 72deg,#8b8889 90deg);box-shadow:0 0 0 .3cqw #0009}
+.foot i{position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 40% 28%,#fbfafa,#c9c6c6 45%,#8c898b);box-shadow:0 1.6cqw 1.6cqw #0009,0 0 0 .4cqw #5e5b5f}
+.foot:active i,.foot.down i{transform:translateY(.7cqw) scale(.97);box-shadow:0 .4cqw .5cqw #000a,0 0 0 .4cqw #5e5b5f;filter:brightness(.92)}
+.name{font-size:9.6cqw;font-weight:700!important;color:transparent;-webkit-text-stroke:.28cqw #e4e2ea;letter-spacing:.02em!important}
+.zoom{background:#000;border-radius:12px;padding:10px;max-width:500px}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px;max-width:500px}
+@media(max-width:480px){.looks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.looks button{font:inherit;font-weight:700;background:var(--k);color:#e9e5ff;border:3px solid var(--k);border-radius:12px;padding:6px 6px 4px;cursor:pointer;min-height:44px}
+.looks button[aria-pressed=true]{border-color:var(--g);color:var(--g)}
+.looks canvas{border-radius:4px;margin-bottom:4px}
+.try{display:flex;flex-wrap:wrap;gap:8px}.try button,.reset{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--k);color:#e9e5ff;cursor:pointer}
+.reset{color:var(--g)}
+#about{min-height:4.5em;margin-top:12px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}
+dt{font-weight:700}dd{margin:0}
+</style>
+</head>
+<body>
+<main>
+<div class="pedal">
+<div class="jack" style="left:-2%;top:33%"></div><div class="jack" style="left:-2%;top:49%"></div><div class="jack" style="right:-2%;top:33%"></div><div class="jack" style="right:-2%;top:49%"></div>
+<div class="shell"></div><div class="plate"></div>
+<span class="t dim" style="left:33%;top:5.4%;font-size:2.5cqw">PITCH SHIFTER</span>
+<div class="glass"><canvas id="scr" width="160" height="128" role="img" aria-label="Pedal screen"></canvas></div>
+<div class="knob l" id="k3" role="slider" tabindex="0" style="left:81%;top:11.8%"><i></i></div>
+<span class="t dim" style="left:81%;top:20.3%;font-size:3cqw">PARA</span>
+<b style="left:80.5%;top:24.6%;font-size:4.1cqw;color:#9a98a1;font-weight:700">RICOCHET3K</b>
+<div class="knob s" id="k0" role="slider" tabindex="0" style="left:14%;top:38%"><i></i></div>
+<div class="knob s" id="k1" role="slider" tabindex="0" style="left:33.5%;top:38%"><i></i></div>
+<div class="knob s" id="k2" role="slider" tabindex="0" style="left:53%;top:38%"><i></i></div>
+<span class="t dim" style="left:72%;top:29.4%;font-size:2.5cqw">SAVE</span><button class="key" id="b0" aria-label="SAVE: TONE page" style="left:72%;top:32.4%"><i></i></button>
+<span class="t dim" style="left:88%;top:29.4%;font-size:2.5cqw">EXIT/BT</span><button class="key" id="b1" aria-label="EXIT: GLIDE page" style="left:88%;top:32.4%"><i></i></button>
+<span class="t dim" style="left:72%;top:36.6%;font-size:2.5cqw">GLOBAL</span><button class="key" id="b2" aria-label="GLOBAL: SHIFT page" style="left:72%;top:39.6%"><i></i></button>
+<span class="t dim" style="left:88%;top:36.6%;font-size:2.5cqw">DRUM</span><button class="key" id="b3" aria-label="DRUM: GLIDE or ACTIVE" style="left:88%;top:39.6%"><i></i></button>
+<span class="t" style="left:14%;top:58%;font-size:7cqw"><span style="font-size:4cqw;vertical-align:.18em">◁</span> A</span><b class="name" style="left:50%;top:58%">GP-50</b><span class="t" style="left:86%;top:58%;font-size:7cqw">B <span style="font-size:4cqw;vertical-align:.18em">▷</span></span>
+<button class="foot" id="fs1" aria-label="Footswitch A: bypass" style="left:19.5%;top:75.5%"><i></i></button>
+<button class="foot" id="fs2" aria-label="Footswitch B: hold to glide" style="left:80.5%;top:75.5%"><i></i></button>
+<span class="t" style="left:50%;top:73.6%;font-size:2.9cqw">A: BYPASS</span><div style="position:absolute;left:37%;width:26%;top:75.4%;height:1px;background:#e4e2ea"></div><span class="t" style="left:50%;top:77.2%;font-size:2.9cqw">HOLD B: GLIDE</span>
+</div>
+<section>
+<h1>Try the new screen</h1>
+<div class="zoom"><canvas id="zoom" width="160" height="128" role="img" aria-label="Pedal screen, enlarged"></canvas></div>
+<button class="reset" id="pow" style="margin-top:14px">Power on</button> <button class="reset" id="mov" aria-pressed="false">Pause the animals</button>
+<h2>Controls</h2>
+<dl>
+<dt>PARA</dt><dd>Turn to move the pitches you hear, together. Press for STEP or FLOAT</dd>
+<dt>SAVE</dt><dd>TONE page: Tone, Gain, Buffer</dd>
+<dt>EXIT/BT</dt><dd>GLIDE page: Rise, Curve, Fall</dd>
+<dt>GLOBAL</dt><dd>SHIFT page: Pitch 1, Mix, Pitch 2</dd>
+<dt>DRUM</dt><dd>Switches between GLIDE and ACTIVE</dd>
+</dl>
+<p style="margin:14px 0">Grab a knob by its edge and turn it in a circle: one click every 15°. You can also scroll over it or use the arrow keys.</p>
+<p style="font-size:14px">A drawing of our own private hobby build, not a Valeton product. This project isn't affiliated with or endorsed by Valeton; "Valeton" and "GP-50" are trademarks of their owner. Pixel font: Silkscreen by Jason Kottke (SIL OFL 1.1).</p>
+</section>
+</main>
+<script>
+{
+const FONT={47:[5,8,8,4,2,2,0],92:[5,2,2,4,8,8,0],32:[4,0,0,0,0,0,0],65:[6,12,18,30,18,18,0],66:[6,14,18,30,18,14,0],67:[6,12,18,2,18,12,0],68:[6,14,18,18,18,14,0],69:[5,14,2,14,2,14,0],70:[5,14,2,14,2,2,0],71:[6,28,2,26,18,12,0],72:[6,18,18,30,18,18,0],73:[3,2,2,2,2,2,0],74:[6,16,16,16,18,12,0],75:[6,18,10,6,10,18,0],76:[5,2,2,2,2,14,0],77:[7,34,54,42,34,34,0],78:[7,34,38,42,50,34,0],79:[6,12,18,18,18,12,0],80:[6,14,18,14,2,2,0],81:[6,12,18,18,18,12,16],82:[6,14,18,14,10,18,0],83:[6,28,2,12,16,14,0],84:[5,14,4,4,4,4,0],85:[6,18,18,18,18,12,0],86:[7,34,34,20,20,8,0],87:[7,34,42,42,42,20,0],88:[7,34,20,8,20,34,0],89:[7,34,20,8,8,8,0],90:[5,14,8,4,2,14,0],48:[6,12,18,18,18,12,0],49:[5,6,4,4,4,14,0],50:[6,14,16,12,2,30,0],51:[6,14,16,12,16,14,0],52:[6,10,10,30,8,8,0],53:[6,30,2,14,16,14,0],54:[6,12,2,14,18,12,0],55:[6,30,16,8,4,4,0],56:[6,12,18,12,18,12,0],57:[6,12,18,28,16,12,0],46:[3,0,0,0,0,2,0],37:[7,22,22,8,52,52,0],43:[7,8,8,62,8,8,0],45:[5,0,0,14,0,0,0],58:[3,0,2,0,2,0,0],61:[5,0,14,0,14,0,0],35:[7,20,62,20,62,20,0],99:[6,12,18,2,18,12,0],107:[6,18,10,6,10,18,0],109:[7,34,54,42,34,34,0],115:[6,28,2,12,16,14,0]};
+const G='#97ff38',V='#7d6bff',W='#f1eeff',BG='#08060f',$=i=>document.getElementById(i);
+const R={p1:[-240,240],p2:[-240,240],mix:[0,100],gmix:[0,100],tone:[10,200],buf:[12,32],gain:[-12,12],rise:[0,200],curve:[-20,20],fall:[0,200],str:[0,11]};
+const N={p1:'Pitch 1',p2:'Pitch 2',mix:'Mix',gmix:'Mix',tone:'Tone',buf:'Buffer',gain:'Gain',rise:'Rise',curve:'Curve',fall:'Fall',str:'String',step:'Pitch'};
+const DEF={p1:-40,p2:80,mix:15,gmix:100,tone:40,buf:23,gain:0,rise:30,curve:0,fall:30,str:9,page:0,step:true,glide:false,byp:false,held:false,peek:'',look:3};
+/* low = big, high = small; o = eye */
+const ZOO=[`........#....#..............|.........#..#...............|..........##................|..........##..........##..##|..........##..........######|.....###########.......####.|...###############......##..|..#################....###..|.####################.####..|#########################...|####o####################...|#########################...|########################....|#..####################.....|.##...################......|..###################.......|....###############.........`,
+`........#########.......|....#####.###########...|...######.#############.|..#######.##############|..##o####.#############.|.########.#############.|.#######.###############|####.###.#############.#|###..#..##############.#|##...#################.#|##...#################..|##....################..|.##..#.#####....#####...|..###..#####....#####...|.......#####....#####...|.......#####....#####...|.......#####....#####...`,
+`.###...........###.|#####.........#####|######.#####.######|###################|.#################.|.#################.|.####o#######o####.|.#################.|.######.....######.|.#####..###..#####.|.#####...#...#####.|.######.....######.|..###############..|...#############...|.....#########.....`,
+`##...........##|###.........###|####.......####|###############|###############|###o#######o###|###############|######...######|#######.#######|####.##.##.####|#####..#..#####|.#############.|...#########...`,
+`........####....|.......######...|.......###o###..|.......########.|#......#######..|##....########..|##############..|.#############..|..###########...|...#########....|.....#..#.......|....##.##.......`,
+`...........###...|#.........#####..|#.........#####..|.#...########o##.|.#..#############|..#############..|...############..|....##########...|....###....###...`,
+`....##..##.....|...###.####....|...###.####....|....##..##.###.|..#.##.##.#####|.##.##.##.##o##|###.##.##.#####|.##.##.##.#####|..#.##.##.###..`].map(s=>s.split('|'));
+let S={...DEF},fr=0,boot=0;
+const NOTE=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],IV=['UNISON','MIN 2ND','MAJ 2ND','MIN 3RD','MAJ 3RD','4TH','TRITONE','5TH','MIN 6TH','MAJ 6TH','MIN 7TH','MAJ 7TH'];
+const pit=(S,k)=>S.step?Math.sign(S[k])*Math.round(Math.abs(S[k])/10)*10:S[k];
+const ten=(x,st)=>(x>0?'+':x<0?'-':'')+(st?Math.abs(x)/10:(Math.abs(x)/10).toFixed(1));
+const gl=c=>FONT[c.charCodeAt(0)]??FONT[c.toUpperCase().charCodeAt(0)]??FONT[32];
+function ink(t){let x=0,a=99,b=0;for(const c of t){const g=gl(c);let m=0;for(let r=1;r<7;r++)m|=g[r];for(let i=0;i<8;i++)if(m>>i&1){a=Math.min(a,x+i);b=Math.max(b,x+i+1)}x+=g[0]}return[a,Math.max(0,b-a)]}
+const fit=(t,w,k)=>{while(k>1&&ink(t)[1]*k>w)k--;return k};
+const interval=(x,dir)=>{const n=Math.abs(x);if(!x)return dir?'NO SHIFT':'UNISON';if(n%10)return ten(x*100,true)+' CENTS';const o=Math.floor(n/120),i=n/10%12;
+ return(o===2?'2 OCTAVES':o?i?'OCT+'+IV[i]:'OCTAVE':IV[i])+(dir?x>0?' UP':' DOWN':'')};
+function curve(S,top,bot){const r=S.rise,f=S.fall,n=S.curve,h=r+f?14:144,w=r+f?Math.floor(((144-h)*r+(r+f)/2)/(r+f)):0,span=Math.abs(pit(S,'p2')-pit(S,'p1')),k=1+3*Math.abs(n)*.05,y=[];
+ for(let i=0;i<144;i++){let t=i<w?i/w:i<w+h?1:(i-w-h+1)/(144-h-w),g=n>0?1-(1-t)**k:n<0?t**k:t;if(i>=w+h)g=1-g;if(S.step&&span){const m=Math.floor(span/10);g=Math.floor(g*m+.5)/m}y.push(bot-Math.floor(g*(bot-top)+.5))}return{y,span,fall:w+h}}
+function draw(c,S){
+ const off=S.byp,A=off?'#6a6680':G,B=off?'#3a364c':V,D=off?'#1b1926':'#2c2560',L=off?'#6a6680':'#a99cff',T=off?'#6a6680':W,X=off?'#3a364c':'#5a4db8';
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const text=(t,x2,base,k,col,cen)=>{const[a,w0]=ink(t),w=w0*k;let x=(cen?(x2-w+1)>>1:x2>>1)-a*k;for(const ch of t){const g=gl(ch);for(let r=0;r<6;r++)for(let i=0;i<8;i++)if(g[r+1]>>i&1)box(x+i*k,base+(r-5)*k,k,k,col);x+=g[0]*k}return w};
+ const p=pit(S,'p1'),q=pit(S,'p2'),mk=S.glide?'gmix':'mix',m=S[mk],s1=ten(p,S.step),s2=ten(q,S.step);
+ const both=S.glide?m>0:m>0&&m<100,one=!S.glide&&m===100?q:p,so=ten(one,S.step),hot2=S.held&&S.glide&&m>0,c1=hot2?B:A,c2=hot2?A:L,c0=one===q&&!S.glide&&m===100?L:A;
+ box(0,0,160,128,BG);
+ ['SHIFT','GLIDE','TONE'].forEach((t,i)=>text(t,54+106*i,10,1,i===S.page?off?W:G:X,1));
+ const txt=(t,x,base,kx,ky,col)=>{const[a]=ink(t);x-=a*kx;for(const ch of t){const g=gl(ch);for(let r=0;r<6;r++)for(let i=0;i<8;i++)if(g[r+1]>>i&1)box(x+i*kx,base+(r-5)*ky,kx,ky,col);x+=g[0]*kx}};
+ /* a pitch with its own scales for the sign, the digits (wide, high) and the decimal; mid = middle row */
+ const big=(t,x2,mid,ks,kx,ky,kd,col)=>{const sg=/^[+-]/.test(t)?t[0]:'',[a,b='']=t.slice(sg.length).split('.'),d=b?'.'+b:'',ws=sg?ink(sg)[1]*ks+(kx>4?kx:3):0,wa=ink(a)[1]*kx,wd=d?kd+ink(d)[1]*kd:0,base=mid+(5*ky>>1);
+  let x=(x2-ws-wa-wd+1)>>1;if(sg)txt(sg,x,mid+(5*ks>>1),ks,ks,col);txt(a,x+ws,base,kx,ky,col);if(d)txt(d,x+ws+wa+kd,base,kd,kd,col)};
+ const sep=p===q?'=':q>p?'/':'\\',AMP=[6,9,5,2,21,9,22],join=y=>S.glide?p===q?text('=',160,y+5,2,L,1):[...Array(20).keys()].forEach(j=>box(74+(q>p?19-j>>1:j>>1),y-10+j,3,1,L)):AMP.forEach((m,j)=>{for(let i=0;i<5;i++)if(m>>i&1)box(75+2*i,y-7+2*j,2,2,L)});
+ const FG=off?X:'#4c8020',hid=S.glide?'p2':m===0?'p2':'p1',pk=!both&&S.peek===hid;
+ const nums=mid=>{if(!both&&!pk){big(so,160,mid,4,7,7,4,c0);return}
+  big(s1,76,mid,2,4,4,2,pk?hid==='p1'?FG:c0:c1);big(s2,244,mid,2,4,4,2,pk?hid==='p2'?X:c0:c2);if(!pk&&S.page!==1)join(55)};
+ const pet=(cx,x,col,zz,zc=L)=>{const n=Math.round(x/10),k=n<-16?0:n<-8?1:n<0?2:n===0?3:n<9?4:n<17?5:6,s=ZOO[k],w=s[0].length,X0=cx-w,y=92-2*s.length-(zz?0:k===4?4:k===6?10+(fr>>1&1):0),shut=zz||fr%12===11;
+  s.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.')box(X0+2*i,y+2*j,2,2,col)}));
+  s.forEach((l,j)=>[...l].forEach((c,i)=>{if(c==='o')shut?box(X0+2*i-1,y+2*j+1,4,1,BG):box(X0+2*i,y+2*j,2,2,BG)}));
+  if(zz){const f=fr>>1&1;text('Z',2*(cx+w+1),y+4-f,1,zc,0);if(f)text('Z',2*(cx+w+6),y-3,1,zc,0)}};
+ nums(34);
+ if(S.page===1){const{y,span,fall}=curve(S,59,90),live=S.glide&&both&&span,ru=live?A:off?'#3a364c':'#6a6680',fu=live?B:'#3a364c',dn=q<p,Y=v=>dn?149-v:v;box(8,Y(92),144,1,D);
+  for(let i=0;i<144;i++){const a=Y(y[i]),b=i?Y(y[i-1]):Y(90),u=Math.min(a,b),v=Math.max(a,b);box(8+i,u,1,v-u+2,i<fall?ru:fu)}}
+ else if(both||pk){pet(34,p,pk?hid==='p1'?FG:c0:c1,off||(pk?hid==='p1':S.glide&&hot2),pk?A:L);pet(120,q,pk?hid==='p2'?X:c0:c2,off||(pk?hid==='p2':S.glide&&!hot2))}
+ else pet(80,one,c0,off);
+ if(S.page===0){const u=''+m,wm=ink('MIX')[1],wn=2*ink(u)[1],wp=ink('%')[1],x=160-(wm+6+wn+3+wp)>>1;text('MIX',2*x,116,1,L,0);text(u,2*(x+wm+6),116,2,T,0);text('%',2*(x+wm+6+wn+3),116,1,T,0);
+  box(3,121,154,4,D);box(3,121,Math.round(1.54*m),4,B);box(3+Math.round(1.52*m),120,2,6,A);return}
+ [['p1',mk,'p2'],['rise','curve','fall'],['tone','gain','buf']][S.page].forEach((k,i)=>{if(!k)return;const x=3+53*i;let u='',t,z=2;text(N[k],2*x+48,101,1,L,1);
+  const v=k==='p1'||k==='p2'?pit(S,k):S[k],[lo,hi]=R[k];
+  if(k==='p1'||k==='p2'){t=ten(v,S.step)}else if(k==='tone'){t=v===200?'OFF':(v/10).toFixed(1);u=v===200?'':'k'}else if(k==='rise'||k==='fall'){t=v===200?'1':''+v*5;u=v===200?'s':'ms'}else if(k==='curve')t=(v>0?'+':v<0?'-':'')+Math.abs(v*5);else if(k==='gain'){t=(v>0?'+':v<0?'-':'')+Math.abs(v);u='db'}else if(k==='buf'){t=''+v;u='ms'}else if(k==='str')t=NOTE[v];else{t=''+v;u='%'}
+  const a=z*ink(t)[1],w=u?ink(u)[1]+3:0,l=x+24-((a+w)>>1);text(t,2*l,116,z,T,0);if(u)text(u,2*(l+a+3),116,1,T,0);
+  const f=(v-lo)/(hi-lo);box(x,121,48,4,D);if(lo<0){const e=Math.round(46*f);box(x+1+Math.min(e,23),121,Math.abs(e-23)+1,4,B)}else box(x,121,Math.round(48*f),4,B);box(x+Math.round(46*f),120,2,6,A)});
+}
+/* power on: 144 x 28 pixels in the middle of the screen, 80 ms a frame */
+const LOGO='RICOCHET3K',BF=44;
+function bootFrame(c,n){const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},Y0=50;box(0,0,160,128,'#000');
+ const path=f=>{const x=8+f*6.2,u=f*.21%2;return[x,Y0+2+Math.round(22*(u<1?1-Math.abs(2*u-1)**2*0-u:u-1)**1)]};
+ let x=0;const W0=LOGO.split('').reduce((a,ch)=>a+gl(ch)[0]*2+1,0)-3;x=80-(W0>>1);
+ [...LOGO].forEach((ch,i)=>{const g=gl(ch),w=g[0]*2+1,bx=path(n)[0],age=(bx-x-w/2)/6.2;if(age>0){const hop=age<1?3:age<2?5:age<3?2:0,end=n>27,col=i>7?(end&&n<31&&n%2?W:G):age<2?V:W;for(let r=0;r<6;r++)for(let k=0;k<8;k++)if(g[r+1]>>k&1)box(x+(k-1)*2,Y0+7+r*3-hop,2,3,col)}x+=w});
+ for(let k=5;k>=0;k--){if(n-k<0)continue;const[bx,by]=path(n-k);if(bx>150)continue;k?box(bx-1,by,2,2,k<3?V:'#3a3178'):(box(bx-2,by-1,5,3,G),box(bx-1,by-2,3,5,G))}}
+let bt=0;function power(){clearInterval(bt);boot=1;let n=0;bt=setInterval(()=>{boot=++n>=BF?0:n+1;if(!boot)clearInterval(bt);render()},80);S.byp=false;render()}
+const ctx=$('scr').getContext('2d'),ztx=$('zoom').getContext('2d'),rot=[0,0,0,0];
+let still=false;
+setInterval(()=>{if(boot||still)return;fr++;for(const c of[ctx,ztx])draw(c,S)},260);
+const key=i=>i===3?'':[['p1',S.glide?'gmix':'mix','p2'],['rise','curve','fall'],['tone','gain','buf']][S.page][i];
+function render(){for(const c of[ctx,ztx])boot?bootFrame(c,boot-1):draw(c,S);
+ for(let i=0;i<4;i++){const k=key(i),e=$('k'+i),[lo,hi]=R[k]??[0,1],v=k?S[k]:i===3?+S.step:0;e.firstChild.style.transform=`rotate(${rot[i]*15}deg)`;e.setAttribute('aria-label',i===3?'PARA: turn to move the pitches, press for STEP or FLOAT':N[k]);e.setAttribute('aria-valuemin',lo);e.setAttribute('aria-valuemax',hi);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',!k?(S.step?'STEP ':'FLOAT ')+ten(pit(S,'p1'),S.step)+' and '+ten(pit(S,'p2'),S.step):k[0]==='p'?ten(pit(S,k),S.step)+' semitones':k==='str'?NOTE[v]:''+v)}
+ $('fs1').className='foot'+(S.byp?'':' g');$('fs2').className='foot'+(S.glide&&!S.byp?' v':'')+(S.held?' down':'');$('fs1').setAttribute('aria-pressed',S.byp);}
+function transpose(n){const mk=S.glide?'gmix':'mix',m=S[mk],ks=m===0?['p1']:!S.glide&&m===100?['p2']:['p1','p2'];let d=S.step?n*10:Math.abs(n)>=4?n*5:n;
+ const v=ks.map(k=>pit(S,k));for(const x of v)d=Math.max(-240-x,Math.min(240-x,d));if(S.step)d=Math.trunc(d/10)*10;if(d)ks.forEach((k,j)=>S[k]=v[j]+d);S.peek='';render()}
+let pt=0;function turn(i,n){if(i===3){transpose(n);return}const k=key(i);if(k==='p1'||k==='p2'){S.peek=k;clearTimeout(pt);pt=setTimeout(()=>{S.peek='';render()},1500)}else S.peek='';let v=S[k],d=n;if(k==='p1'||k==='p2'){if(S.step){v=pit(S,k);d*=10}else if(Math.abs(n)>=4)d*=5}else if(Math.abs(n)>=4&&k!=='str')d*=5;S[k]=Math.max(R[k][0],Math.min(R[k][1],v+d));render()}
+const step=(i,n)=>{rot[i]+=n;turn(i,n)};
+for(let i=0;i<4;i++){const e=$('k'+i);let last=null,sum=0,moved=false,acc=0,cx=0,cy=0;
+ const ang=v=>{const x=v.clientX-cx,y=v.clientY-cy;return Math.hypot(x,y)<6?null:Math.atan2(y,x)*180/Math.PI};
+ e.addEventListener('pointerdown',v=>{e.setPointerCapture(v.pointerId);const b=e.getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2;last=ang(v)??-90;sum=0;moved=false;e.classList.add('down');e.focus({preventScroll:true});v.preventDefault()});
+ e.addEventListener('pointermove',v=>{if(last===null)return;const a=ang(v);if(a===null)return;sum+=((a-last+540)%360)-180;last=a;const n=Math.trunc(sum/15);if(n){sum-=n*15;moved=true;e.classList.remove('down');step(i,n)}});
+ e.addEventListener('pointerup',()=>{if(last!==null&&!moved&&i===3){S.step=!S.step;render()}last=null;e.classList.remove('down')});
+ e.addEventListener('pointercancel',()=>{last=null;e.classList.remove('down')});
+ e.addEventListener('wheel',v=>{v.preventDefault();acc-=v.deltaY;const n=Math.trunc(acc/40);if(n){acc=0;step(i,Math.sign(n))}},{passive:false});
+ e.addEventListener('keydown',v=>{const m={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4}[v.key];if(m){v.preventDefault();step(i,m)}else if(i===3&&(v.key==='Enter'||v.key===' ')){v.preventDefault();S.step=!S.step;render()}})}
+const on=(id,f)=>$(id).addEventListener('click',()=>{f();render()});
+[2,1,0].forEach((g,i)=>on('b'+i,()=>S.page=g));$('pow').addEventListener('click',power);$('mov').addEventListener('click',()=>{still=!still;$('mov').setAttribute('aria-pressed',still);$('mov').textContent=still?'Wake the animals':'Pause the animals'});on('b3',()=>S.glide=!S.glide);on('fs1',()=>S.byp=!S.byp);
+
+const hold=v=>{if(S.held!==v){S.held=v;render()}},f2=$('fs2');
+f2.addEventListener('pointerdown',e=>{f2.setPointerCapture(e.pointerId);hold(true)});for(const u of['pointerup','pointercancel','blur'])f2.addEventListener(u,()=>hold(false));
+f2.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hold(true)}});f2.addEventListener('keyup',()=>hold(false));
+render();
+}
+</script>
+</body>
+</html>
