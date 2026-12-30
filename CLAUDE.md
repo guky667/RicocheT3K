@@ -218,7 +218,9 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
 
 ## The GP-50 branch
 
-The `GP-50` branch adds `gp50/`: the manual and engineering notes for RicocheT3K as custom
-firmware for the Valeton GP-50 (built with the Peppercorn SDK). It holds docs only. **Never
-commit a GP-50 firmware file (`.bin`), an installer or any Valeton code to this repository:**
-the firmware is Valeton's, and the owner decided only the knowledge goes public.
+The `GP-50` branch adds `gp50/`: the manual and notes for RicocheT3K as a private, one-pedal build
+for the Valeton GP-50. It holds docs about our own work only. **Never commit any of these to this
+repository:** a GP-50 firmware file (`.bin`), an installer or patch, the build's screen or audio
+source, any Valeton code, or details of how Valeton's firmware works inside (file structure,
+memory layout, button codes). The owner decided this on 2026-12-30 after looking into software
+copyright; `gp50/KNOWLEDGE.md` on that branch explains why.
