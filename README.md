@@ -1,206 +1,136 @@
-# RicocheT3K
+# RicocheT3K for the Valeton GP-50
 
-**Latest build can be installed from https://builder.mod.audio/install/z9eqd138**
+Unofficial firmware that turns a Valeton GP-50 into one thing only: a **RicocheT3K** pitch shifter. Two voices, -24 to +24 semitones, and a glide under your foot.
 
-A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on separate outputs), with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
+### ▶ [Try it in your browser](https://guky667.github.io/RicocheT3K/gp50/)
 
-<p align="center"><img src="images/face.png" alt="RicocheT3K pedal face" width="320"></p>
+Turn the knobs, press the buttons and hold the footswitch on an interactive drawing of the pedal.
 
-- **Range:** −24 to +24 semitones, on two pitches
-- **Mix:** blend Pitch 1 into Pitch 2, e.g. −6/+6 for a shifted octave, or 0/+12 for an octave over your own pitch
-- **Two outputs:** Out L carries Pitch 1 and Out R carries Pitch 2, at their Mix shares. Connect both to one input for the blend, or split them to send each pitch to a different place
-- **Two modes:** always-on shifting (ACTIVE), or shifted by Pitch 1 with footswitch glides to ±Pitch 2 (GLIDE), where Mix sets how much of the bend you hear
-- **Glide curve:** shape the bend from slow-start to fast-start, with a live curve display on the pedal
-- **Tone crossover:** keeps pick attack and string sheen natural by leaving the top end unshifted
-- **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
-- **MIDI out:** every control goes out as a CC (14-bit for the fine ones) whenever it changes, and a **Remote** switch turns the pedal into a pure controller for another RicocheT3K
-- **Six factory presets** and a PDF manual built in
+![The pages on the pedal's screen](docs/screens.png)
 
-Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
+> [!WARNING]
+> **Flash at your own risk.** This is a hobby project, not a Valeton product. It isn't made, endorsed or supported by Valeton. It replaces your pedal's whole firmware, it may affect your warranty, and nobody here can promise it won't cause problems. Read the [disclaimer](#disclaimer) first.
+>
+> **Private build (R1.1.0f).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
 
-## Files
+## What you lose
 
-| Path | What it is |
-| --- | --- |
-| [`ricochet3k.mk`](ricochet3k.mk) | The complete plugin as one build recipe for MOD's online builder: DSP code, TTL files, pedal face, presets and manual |
-| [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
-| [`docs/INTERNALS.md`](docs/INTERNALS.md) | How the engine works inside: signal flow, splice search, Mix, glide, CPU |
-| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map, the Gem's controls and the manual's tables |
-| [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
-| [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
-| [`gp50/`](gp50/README.md) | **GP-50 branch only:** RicocheT3K as custom firmware for the Valeton GP-50: the manual and engineering notes. No firmware file, installer or Valeton code |
-| [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
-| [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
+The GP-50 becomes a pitch shifter and nothing else. Amps, cabs, all other effects, presets, menus, tuner, noise gate, looper, drums and USB audio are gone until you flash Valeton's firmware again.
 
 ## Install
 
-The quickest way: open the [latest build](https://builder.mod.audio/install/z9eqd138) and install it on your device. To build it yourself:
+**There is nothing to install here, and no download is planned.** The finished file is mostly Valeton's own firmware, and sharing a changed copy needs their written permission, which we don't have. This branch holds only the manual and [notes on our own part of the work](KNOWLEDGE.md), as a record of a private hobby build.
 
-1. Download [`ricochet3k.mk`](ricochet3k.mk).
-2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
-3. Install the build on your device, then add **RicocheT3K** (brand: guky667) to a pedalboard.
+The build that was tested is R1.1.0f: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
 
-After updating to a newer version, remove the plugin from your pedalboard and add it again, so the new face and presets load.
+The output level is the volume of the preset that was active when you flashed, and it can't be changed on the pedal. Pick a preset with a sensible volume first.
 
-## Controls
+## Manual
 
-| Group | Control | Range | What it does |
-| --- | --- | --- | --- |
-| **Shift** | Pitch 1 | −24 to +24 st | First pitch. In GLIDE mode, the base pitch you play at and glide from |
-| | Mix | 0–100% | Blend from Pitch 1 (0%) to Pitch 2 (100%). Pitch 1's share goes to Out L, Pitch 2's to Out R. No dry level: set a pitch to 0 st to hear your own pitch. In GLIDE mode it sets where the glide lands: 100% full glide, 50% Pitch 1 plus a bending voice, 0% glide muted |
-| | Pitch 2 | −24 to +24 st | Second pitch. In GLIDE mode, the glide target measured from your original pitch: Up glides from Pitch 1 to +\|Pitch 2\|, Down to −\|Pitch 2\| |
-| **Glide** | Rise | 0–1000 ms | Glide time while a footswitch is held |
-| | Curve | −100 to +100% | Glide shape: negative starts slow, positive starts fast |
-| | Fall | 0–1000 ms | Glide time back after release |
-| | Up / Down | footswitches | Momentary glide up or down (needs GLIDE) |
-| **Settings** | Step / Float | toggle | STEP rounds both pitches to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
-| | Active / Glide | toggle | ACTIVE (top) is always shifted, blended by Mix. GLIDE (bottom) is shifted by Pitch 1 and glides while Up or Down is held |
-| | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
-| | Buffer | 12–48 ms, 1 ms steps (default 23) | Shifter window. Shorter is tighter, longer is smoother on low notes |
+### Footswitches
 
-The curve window's top line shows two readouts: **splices per second** and the average splice **match** (100% = identical waveforms). They help you pick a Buffer and don't change the sound.
+| | |
+|---|---|
+| **Left** | Bypass. The LED is green when the shifter is on. |
+| **Right** | Hold to glide from Pitch 1 to Pitch 2, release to glide back. The LED is violet when it's armed (GLIDE mode). |
 
-The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
+### Knobs and buttons
 
-## Suggested Dwarf mapping
+| | |
+|---|---|
+| **PARA**, turn | Moves the pitches you hear together, keeping the distance between them. A silent pitch stays where it is |
+| **PARA**, click | STEP (whole semitones) or FLOAT (0.1 semitone steps) |
+| **SAVE** | TONE page |
+| **EXIT/BT** | GLIDE page, with the curve |
+| **GLOBAL** | SHIFT page, the main one |
+| **DRUM** | Switches between GLIDE and ACTIVE mode |
 
-Two footswitch pages let you switch between shifting and gliding while standing:
+The three small knobs follow the page:
 
-| Page | Knobs | Footswitches |
-| --- | --- | --- |
-| 1, knob page I | Pitch 1, Mix, Pitch 2 | STEP, GLIDE |
-| 1, knob page II | Preset list, Tone, Buffer | STEP, GLIDE |
-| 2 | Rise, Curve, Fall | Glide Up, Glide Down |
+| Page | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **SHIFT** | Pitch 1 | Mix | Pitch 2 |
+| **GLIDE** | Rise | Curve | Fall |
+| **TONE** | Tone | Gain | Buffer |
 
-The left footswitch flips between the pages.
+Turn a knob fast to make bigger jumps.
 
-<p>
-<img src="images/dwarf-page1-shift.jpg" alt="Dwarf page 1: Pitch 1, Mix, Pitch 2" width="32%">
-<img src="images/dwarf-page1-tone-buffer.jpg" alt="Dwarf page 1, knob page II: presets, Tone, Buffer" width="32%">
-<img src="images/dwarf-page2-glide.jpg" alt="Dwarf page 2: Rise, Curve, Fall" width="32%">
-</p>
+### The screen
 
-## Factory presets
+- The big numbers are the pitches: green is Pitch 1, violet is Pitch 2. When only one is heard, only that one shows. Turn the silent one and it appears faded for a moment.
+- The sign between them tells you the mode: `&` is both at once (ACTIVE), `/` is a glide up, `\` a glide down and `=` a glide between two equal pitches.
+- The animals follow the pitch, from a whale far below to a bee far above, with a cat at 0. The ones you can't hear are asleep. In bypass everything is grey and asleep.
 
-| Preset | Pitch 1 | Mix | Pitch 2 | Notes |
-| --- | --- | --- | --- | --- |
-| -8 Doom | −8 | 0% | 0 | |
-| -4 Monu | −4 | 0% | 0 | |
-| -1 Peri | −1 | 0% | 0 | |
-| +1 Tess | +1 | 0% | 0 | |
-| ~12 Bitter | −6 | 50% | +6 | Shifted octave |
-| /24 Strand | 0 | 50% | +24 | GLIDE mode (harmony bend), FLOAT, Curve −25% |
+### The two modes
 
-All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 23 ms, and STEP unless noted. Presets don't change the glide footswitches; /24 Strand needs Up and Down assigned to footswitches.
+**ACTIVE** plays both pitches at once. Mix blends them: 0% is only Pitch 1, 100% is only Pitch 2. The right footswitch does nothing here.
 
-## Interactive glide curve guide
+**GLIDE** plays Pitch 1 and bends to Pitch 2 while you hold the right footswitch.
 
-Try it in your browser: **https://guky667.github.io/RicocheT3K/**
+- Both pitches are measured from your guitar's real tuning. With Pitch 1 at -4 and Pitch 2 at +12, the glide lands an octave above what you play.
+- Pitch 2 sets the direction: +12 climbs, -12 dives, 0 glides back to the original pitch.
+- Mix sets how much of the bend you hear at the end: 100% is a full glide, 50% keeps Pitch 1 ringing under it, 0% turns the glide off.
 
-Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
+Each mode remembers its own Mix.
 
-## Changelog
+### Controls
 
-**4.6**
-- Performance view: the pedal face there now works like the one on the pedalboard. The Glide Up/Down footswitches respond, and the Pitch labels, curve window, Splices/Match readouts and the STEP/GLIDE labels show up. mod-ui gives that view its own copy of the face, and the plugin's script now updates both.
-- No changes to the sound.
+| Control | Range | Default | What it does |
+|---|---|---|---|
+| Pitch 1, Pitch 2 | -24 to +24 st | -4, +12 | The two pitches |
+| Mix | 0 to 100% | 100% in GLIDE, 0% in ACTIVE | See above |
+| Tone | 1 to 20 kHz | 4 kHz | Above this frequency you hear your original pick attack, which keeps it crisp. At 20 kHz it reads OFF and everything is shifted |
+| Gain | -12 to +12 dB | 0 dB | Input level, before the shifter. It works in bypass too |
+| Buffer | 12 to 32 ms | 23 ms | Longer tracks low strings more steadily, shorter feels tighter |
+| Rise, Fall | 0 ms to 1 s | 150 ms | Time to glide there and back |
+| Curve | -100 to +100 | 0 | 0 is a straight line, plus starts fast and lands softly, minus starts slowly and ends fast |
 
-**4.5**
-- New look in guky667's colours: violet and green for the name, outline, dividers, curve window and REMOTE badge (the Shift and Glide page colours stay). New knob, drawn as a vector sprite (SVG) that is lighter than the old PNG.
-- Readouts in the curve window: splices per second and the average splice match, refreshed about twice a second. They replace the "GLIDE CURVE" label. Two new output ports at the end (splice_rate, match); existing pedalboards keep working.
-- Face is 320x575: the bottom has a little headroom so nothing gets cut off in the browser.
-- Credits: the dual shifter was inspired by the Valeton GP-50's shifter (manual, README and recipe header).
-- Under the hood: one control table (src/controls.py) now generates the control ports, the MIDI CC map, the Gem's controls and the manual's tables, so they can't drift apart.
-- Sound check: the audio matches 4.4 bit for bit in all 56 test cases, mono and stereo. The readouts only count.
+The GLIDE page draws the curve as you change it, upside down when the glide goes down and grey when no glide is ready. In STEP it's a staircase, because the glide moves in whole semitones.
 
-**4.4**
-- Two outputs: Out L carries Pitch 1 and Out R carries Pitch 2, each at its Mix share, so both together are exactly the old mono sound. Mix works as before. In Glide mode Out L holds Pitch 1 and Out R carries the glide. The new output port goes at the end; existing connections to the old output now carry Pitch 1's share.
-- Glide targets are measured from your original pitch, like Pitch 1 and Pitch 2 in Active: Up glides from Pitch 1 to +|Pitch 2|, Down to −|Pitch 2|. With Pitch 2 at 0 both glide back to the original pitch.
-- Buffer is a plain number from 12 to 48 ms in 1 ms steps (default 23) instead of a 20–60 ms list. Presets use 23 ms (the steadiest setting for +24 on the low A string). Saved pedalboards store the old list position, so set Buffer again on those. MIDI CC 23 now covers 12–48 ms.
-- Sound check: in Active mode the audio matches 4.3 bit for bit in all test cases at the same Buffer. The new stereo test checks that L + R equals the mono output in every case, with identical splices.
+### Good to know
 
-**4.3**
-- MIDI out: every control is sent as a CC on channel 1 whenever its value changes, whatever changed it (web UI, Dwarf knobs and footswitches, snapshots, MIDI learn). All values go out once when the pedalboard loads. Pitch 1, Pitch 2, Rise, Fall and Tone also send 14-bit fine values (CC + 32). The CC map is in the manual.
-- MIDI in: CC 26 asks the plugin to send every control again (for a device that starts up after the Dwarf).
-- Remote switch (REMOTE badge in the header): no shifting, the audio passes straight through and the plugin only sends MIDI, so it costs almost no CPU.
-- New ports go at the end (remote, MIDI In, MIDI Out), so existing pedalboards and presets keep working. Presets don't touch Remote.
-- Sound check: with Remote off, the audio matches 4.2 bit for bit in all 56 test cases. A new MIDI test checks the CC map, the 10 ms rate limit, resync and Remote.
+- At 0 st your signal passes through unshifted.
+- The heaviest settings, such as +24 and +17 together at Buffer 32, are close to our estimate of what the pedal can process, so they may tick.
+- Settings save themselves shortly after a change. The pedal always wakes up with the shifter on.
+- **Off:** hold SAVE + EXIT + GLOBAL for a few seconds. **On:** hold SAVE + GLOBAL.
 
-**4.2**
-- Mix works in Glide mode again, with the same meaning as in Active: it sets where the glide lands. 100% is the classic glide (one voice), 50% keeps Pitch 1 and bends a second voice out on your curve, and 0% mutes the glide. At rest you only hear Pitch 1 on one voice, so there's no phasing and no extra CPU. On an expression pedal, Mix becomes a whammy depth control.
-- /24 Strand (Glide, Mix 50%) is now a harmony bend.
-- Face: STEP/FLOAT lights up white. The rocker now reads ACTIVE on top and GLIDE on the bottom, matching the rows. In Glide mode Mix turns yellow like Pitch 2 instead of dimming, and the curve window says when Mix 0% mutes the glide.
-- Sound check: Active, and Glide at Mix 100%, match 4.1 splice for splice (x86 and aarch64 with the Dwarf's flags). Glide at Mix 0% is bit-identical to plain Pitch 1.
+### Settings to start with
 
-**4.1** (follows 2.28; 4.0 was a test build. The version skips 3 because LV2 treats odd minor versions as development releases)
-- Two pitches: the controls are now Pitch 1, Mix and Pitch 2. Mix blends Pitch 1 into Pitch 2, and there is no separate dry level (set a pitch to 0 st for your own pitch). One copy of your original signal still sits above Tone.
-- Glide mode: always shifted by Pitch 1; Up/Down glide from there by ±Pitch 2 (clamped to ±24 st). Mix is ignored in Glide mode.
-- STEP applies to both pitches.
-- CPU: a pitch at 0 st, or faded out by Mix at 0%/100%, isn't processed. One shifted pitch costs the same as 2.28; two blended pitches cost about 1.5x.
-- Sound: with Mix at 0% and Pitch 2 at 0, the output matches 2.28 splice for splice (checked on x86 and on aarch64 with the Dwarf's compiler flags).
-- New face: rows Pitch 1/Mix/Pitch 2, Rise/Curve/Fall, then STEP, GLIDE, Tone and Buffer; the footswitches sit under the curve window. In Glide mode the Pitch 2 label turns yellow and Mix dims.
-- Buffer defaults to 24 ms. New factory presets replace the old six.
-- Port layout changed (new pitch2 port, Mix now blends the two pitches): re-add the plugin to pedalboards, and old saved settings won't carry over.
-- Taller face (320x580) so the footswitch labels have room, with the top two rows spread out evenly.
-- Manual: rewritten for the new controls, with a new suggested Dwarf mapping (photos of the 4.x pages).
+| | Mode | Pitch 1 | Mix | Pitch 2 |
+|---|---|---|---|---|
+| Drop your tuning four semitones | ACTIVE | -4 | 0% | any |
+| Octave below and octave above | ACTIVE | -12 | 50% | +12 |
+| Tritones either side | ACTIVE | -6 | 50% | +6 |
+| Whammy up an octave | GLIDE | 0 | 100% | +12 |
+| Dive bomb | GLIDE | 0 | 100% | -12 |
 
-**2.28**
-- Credits: the pitch-shifter engine is a port of the TONE3000 plugin's pitch shifter (MIT), and the glide is inspired by the DigiTech Ricochet. The TONE3000 copyright notice is now in the recipe, LICENSE and manual.
-- Manual: new "Origins" paragraph. No changes to the sound, face or presets.
+## Going back, and recovery
 
-**2.27**
-- Performance update: the splice search uses about half the CPU on average, and the heaviest blocks are 2 to 3.5x lighter, which helps most at 64-frame buffer sizes.
-- The sound is unchanged: the splice points are identical to 2.26.
-- Manual: version 2.27, plus a "CPU and latency" note.
+To go back, flash the official V1.1.0 file in Valeton Suite, then restore your presets.
 
-**2.26**
-- Glide controls (Rise, Curve, Fall) and the Up/Down footswitches dim when the Glide toggle is set to Active. The 2.25 dimming never showed in mod-ui.
-- The Up/Down LEDs light only in Glide mode.
+If the pedal freezes, hold SAVE + EXIT + GLOBAL to switch it off, then SAVE + GLOBAL to switch it on.
 
-**2.24**
-- The plugin settings (mapping) panel uses the page colours for its groups: Shift is red, Glide is yellow, Switches are grey.
-- Face: STEP/FLOAT labels are red. GLIDE/ACTIVE shows red for Active and yellow for Glide. The Up/Down footswitches and their LEDs are yellow.
+If it won't start at all, these are the [recovery steps from the Peppercorn project](https://sfranjou.com/gp50/#recovery). We haven't needed them ourselves:
 
-**2.23**
-- In STEP mode the face shows Pitch as a whole number.
-- Control groups are colour-coded to match the Dwarf pages: Shift is red, Glide is yellow, Switches are grey.
-- Manual: consistent naming for the toggles, and colour-coded groups.
+1. With the pedal off, hold **both footswitches** and press and hold the **PARA** knob.
+2. Connect the 9 V supply while holding all three. Let go when "Firmware Update/Restore" appears.
+3. Connect USB and install the official GP-50 V1.1.0 file with Valeton Suite.
 
-**2.22**
-- Rocker switch art now matches the active setting.
+## Other devices
 
-**2.21**
-- Taller face so labels never touch the separators. Footswitches are now labelled Up and Down.
-- Manual: added a suggested Dwarf mapping section.
+- [MOD Dwarf](https://github.com/guky667/RicocheT3K): the original plugin, on the `main` branch
+- [Bela Gem Stereo](https://github.com/guky667/RicocheT3K/tree/Bela-Gem-Stereo): a standalone project with its own screen and gamepad
 
-**2.20**
-- New layout in three groups: Shift (Pitch, Tone, Mix, Buffer), Glide (Rise, Curve, Fall) and Switches (STEP, GLIDE, Up, Down). The same order is used on the face and in the Dwarf's settings.
-- STEP/FLOAT and GLIDE/ACTIVE are now rocker switches.
+## Disclaimer
 
-**2.19**
-- Plugin ID changed to `urn:guky667:ricochet3k`. MOD treats it as a new plugin, so re-add it to pedalboards. Presets saved on earlier versions don't carry over.
-- Credits updated.
+This firmware is provided "as is", without warranty of any kind. You install it at your own risk. The authors aren't responsible for a pedal that stops working, lost presets, a void warranty, damaged gear or hearing, or anything else that follows from using it. Start with the volume low.
 
-**2.18**
-- Six factory presets and a built-in PDF manual.
+This project isn't affiliated with, endorsed by or supported by Valeton. "Valeton" and "GP-50" are trademarks of their owner, used here only to say which pedal this is for. Please don't ask Valeton for help with it: flash their firmware back first. No Valeton firmware is included in this repository.
 
-**2.16–2.17**
-- Glide curve window on the pedal face.
+It isn't affiliated with or endorsed by TONE3000, MOD Audio, DigiTech or Peppercorn either.
 
-The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.x added the second pitch around the same engine.
+## Credits and licence
 
-## Credits
+Made by guky667 and Claude. The shifter comes from [RicocheT3K](https://github.com/guky667/RicocheT3K) for the MOD Dwarf by guky667, Gemini & Claude, whose engine is ported from the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin). None of this would exist without the [Peppercorn](https://github.com/sfranjou/peppercorn) SDK and research by Sebastian Franjou.
 
-Made by **guky667**, with **Gemini** and **Claude**.
-
-- **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude.
-- **Glide:** inspired by the DigiTech Ricochet. Ricochet + TONE3000 = **RicocheT3K**.
-- **Dual shifter:** the two pitches blended by Mix were inspired by the Valeton GP-50's shifter.
-
-RicocheT3K is an independent project, not affiliated with or endorsed by TONE3000, DigiTech or Valeton. TONE3000, DigiTech, Ricochet, Valeton and GP-50 are trademarks of their respective owners.
-
-Built with the [MOD plugin playbook](https://github.com/Kiwooky/MOD-plugin-playbook) (MIT) and MOD's [plugin cookbook](https://github.com/mod-audio/mod-plugin-cookbook) (MIT, © 2026 MOD Audio Limited). The recipe fetches [DPF](https://github.com/DISTRHO/DPF) (ISC) at build time.
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+These notes are MIT, like the rest of this repository ([LICENSE](LICENSE)). The pixel font on the screen is Silkscreen by Jason Kottke (SIL Open Font License 1.1). No Valeton firmware, firmware file or installer is included.
