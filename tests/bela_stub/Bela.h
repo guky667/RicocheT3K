@@ -1,4 +1,4 @@
-// Compile-check stub: only the parts of Bela's API that bela/RicocheT3K/render.cpp uses, with the
+// Compile-check stub: only the parts of Bela's API that RicocheT3K/render.cpp uses, with the
 // same signatures as BelaPlatform/Bela include/Bela.h. Not a Bela emulator.
 #pragma once
 #include <cstdint>

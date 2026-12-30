@@ -1,7 +1,7 @@
 // Bela Gem front panel check: button logic, the one-way Source lock, resync, repeat, settings
 // round trip, and every screen drawn into the real framebuffer (written as PGM files when an
 // output folder is given, so they can be turned into pictures).
-// Build + run: tests/bela_test.sh
+// Build + run: tests/run.sh
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

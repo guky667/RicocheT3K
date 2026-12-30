@@ -1,48 +1,27 @@
 #!/usr/bin/env bash
-# Null test: checks that ricochet3k.mk in the working tree makes the same splices as a reference version.
-# Usage: tests/run.sh [REF] [--arm] [--stereo]
-#   REF       git ref of the reference recipe (default: origin/main, or main if there is no remote)
-#   --arm     also cross-compile for aarch64 with the MOD builder's flags and run under qemu (slower)
-#   --stereo  no REF: compares the working tree's mono output with its stereo L+R (same splices,
-#             same sound), and checks that Mix 0 leaves the right output silent and Mix 100 the left
-# Needs: g++, python3 + numpy, the LV2 headers; for --arm, aarch64-linux-gnu-g++ and qemu-aarch64.
+# Bela Gem port checks:
+#   1. the engine and control table are untouched copies of the Dwarf plugin's (tools/sync_engine.py)
+#   2. the front panel: pages, buttons, screen, settings (panel_test.cpp)
+#   3. CC round trip, MIDI logic and bit-exact audio against the plugin (port_test.cpp)
+#   4. render.cpp compiles against stub Bela headers (x86, plus aarch64 if a cross compiler is installed)
+# Set BELA_SHOTS to a folder to keep the panel screens as PGM images.
+# Needs: g++, python3, the ALSA and LV2 headers (libasound2-dev lv2-dev), and the main branch fetched.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here")
-ref=origin/main; git -C "$root" rev-parse -q --verify origin/main >/dev/null || ref=main; arm=0; stereo=0
-for a in "$@"; do case $a in --arm) arm=1 ;; --stereo) stereo=1 ;; *) ref=$a ;; esac; done
+here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here"); gem="$root/RicocheT3K"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-
-# Pull the C++ out of a recipe and log each splice (position, jump) where the voice commits to it.
-extract() {
-  awk '/^define RICOCHET3K_CPP/{f=1;next} f&&/^endef/{f=0} f' \
-    | sed 's/^\( *\)\(v->sc\.jump = .*\)$/\1\2 R3K_LOG(v->sc.now0, v->sc.bestD);/'
-}
-extract < "$root/ricochet3k.mk" > "$work/new.cpp"
-if [ $stereo = 1 ]; then cp "$work/new.cpp" "$work/ref.cpp"; else git -C "$root" show "$ref:ricochet3k.mk" | extract > "$work/ref.cpp"; fi
-for f in ref new; do
-  n=$(grep -c R3K_LOG "$work/$f.cpp" || true)
-  [ "$n" -ge 1 ] || { echo "no splice hook found in $f recipe" >&2; exit 1; }
-done
-
-flags="-O3 -ffast-math -fno-finite-math-only -std=c++17"
-armflags="-O3 -mcpu=cortex-a35 -ffast-math -fno-finite-math-only -ftree-vectorize -funroll-loops -std=c++17 -static"
-targets="x86"; [ $arm = 1 ] && targets="x86 arm"
-for t in $targets; do for bs in 64 128 256; do for f in ref new; do
-  # Buffer is a whole-ms port since 4.4, an index before; the driver converts for old recipes.
-  ms=0; grep -q kWinMinMs "$work/$f.cpp" && ms=1
-  st=0; [ $stereo = 1 ] && [ $f = new ] && st=1
-  if [ $t = x86 ]; then g++ $flags -DBS=$bs -DBUF_MS=$ms -DSTEREO=$st -DSRC="\"$work/$f.cpp\"" "$here/driver.cpp" -o "$work/$t-$f-$bs" &
-  else aarch64-linux-gnu-g++ $armflags -DBS=$bs -DBUF_MS=$ms -DSTEREO=$st -DSRC="\"$work/$f.cpp\"" "$here/driver.cpp" -o "$work/$t-$f-$bs" & fi
-done; done; done; wait
-
-: > "$work/jobs"
-for t in $targets; do run=""; [ $t = arm ] && run="qemu-aarch64 "
-  for bs in 64 128 256; do i=0
-    grep -v '^#' "$here/cases.txt" | while read -r c; do i=$((i+1))
-      for f in ref new; do echo "$run$work/$t-$f-$bs $c $work/$t-$bs-$i-$f.raw $work/$t-$bs-$i-$f.log" >> "$work/jobs"; done
-    done
-  done
-done
-xargs -P "$(nproc)" -I{} sh -c '{}' < "$work/jobs"
-python3 "$here/compare.py" "$work" "$here/cases.txt" $targets
-if [ $stereo = 1 ]; then python3 "$here/compare.py" --channels "$work" "$here/cases.txt" $targets; fi
+flags="-O3 -ffast-math -fno-finite-math-only -std=c++11 -Wall -Wno-unused-function -Wno-unused-const-variable"
+python3 "$root/tools/sync_engine.py" --check
+python3 "$root/tools/sync_engine.py" --plugin "$work/plugin_engine.cpp"
+g++ $flags -Wextra -I "$gem" "$here/panel_test.cpp" -o "$work/panel_test" & a=$!
+g++ $flags -I "$gem" -I "$work" "$here/port_test.cpp" -o "$work/port_test" & b=$!
+g++ $flags -c -I "$here/bela_stub" -I "$gem" "$gem/render.cpp" -o "$work/render.o" & c=$!
+wait $a; wait $b; wait $c
+shots="${BELA_SHOTS:-$work/shots}"; mkdir -p "$shots"
+"$work/panel_test" "$shots"
+"$work/port_test"
+if command -v aarch64-linux-gnu-g++ >/dev/null; then
+  aarch64-linux-gnu-g++ $flags -march=armv8-a -c -I "$here/bela_stub" -I "$gem" "$gem/render.cpp" -o "$work/render-arm.o"
+  echo "render.cpp compiles (x86 + aarch64)"
+else
+  echo "render.cpp compiles (x86)"
+fi

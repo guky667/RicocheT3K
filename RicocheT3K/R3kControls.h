@@ -9,7 +9,7 @@
 
 namespace r3k {
 
-// Same controls, ranges and defaults as the Dwarf plugin's ports 2..13 (src/lv2/ricochet3k.ttl).
+// Same controls, ranges and defaults as the Dwarf plugin's ports 2..13 (src/controls.py on main).
 enum Ctl { kPitch1, kMix, kPitch2, kRise, kCurve, kFall, kStep, kGlideMode, kTone, kBuffer, kGlideUp, kGlideDown, kNumCtl };
 
 struct CtlInfo {

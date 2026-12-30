@@ -1,4 +1,4 @@
-// RicocheT3K for Bela Gem: the MIDI CC map, shared with the Dwarf plugin (src/engine.cpp, kCc).
+// RicocheT3K for Bela Gem: the MIDI CC map, shared with the Dwarf plugin (src/engine.cpp on main, kCc).
 // Pure logic: bytes in, controls out, no Bela or ALSA calls, so it is unit-tested on a PC.
 // Copyright (c) 2026 guky667, Gemini & Claude. SPDX-License-Identifier: MIT
 #pragma once

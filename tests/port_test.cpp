@@ -1,16 +1,16 @@
 // Bela Gem port check: the Gem, fed the Dwarf plugin's MIDI out, must sound exactly like the plugin.
-//  1. CC round trip: every grid value of every control, encoded by the plugin (ccValue in src/engine.cpp)
+//  1. CC round trip: every grid value of every control, encoded by the plugin (ccValue in its src/engine.cpp)
 //     and decoded by the Gem (R3kMidiMap.h), gives the same engine parameters as on the Dwarf.
 //  2. 14-bit pairing, channel filter, resync request and Gem -> MIDI out encoding.
 //  3. Audio: the LV2 plugin at 16-frame blocks vs the Gem path (CCs -> Controls -> R3kEngine.h),
 //     with knob moves and glide footswitches along the way: output must be bit-identical.
-// Build + run: tests/bela_test.sh
+// Build + run: tests/run.sh
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
 #include <random>
 #include <vector>
-#include "../src/engine.cpp"
+#include "plugin_engine.cpp"  // src/engine.cpp on main, put here by tests/run.sh
 #include "R3kControls.h"
 #include "R3kMidiMap.h"
 

@@ -3,51 +3,19 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [Bela-Gem-Stereo]
   workflow_dispatch:
 
 jobs:
-  recipe:
-    name: Recipe check (in sync with src/, TTL, presets, previews)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: pip install rdflib pillow
-      - name: ricochet3k.mk matches src/
-        run: python3 tools/build.py --check
-      - run: python3 tests/check_recipe.py
-      - name: MIDI out, resync and Remote
-        run: tests/midi_test.sh
-      - name: Render face and manual
-        run: |
-          python3 tools/render_face.py
-          python3 tools/manual.py
-          cp docs/RicocheT3K-manual.pdf build/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: preview
-          path: |
-            build/face.png
-            build/RicocheT3K-manual.pdf
-
-  bela:
-    name: Bela Gem port (engine in sync, CC round trip, bit-exact vs plugin)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev lv2-dev g++-aarch64-linux-gnu
-      - run: tests/bela_test.sh
-
-  nulltest:
-    name: Null test against main (x86 + ARM, 64/128/256 frames)
-    if: github.event_name != 'push'
+  gem:
+    name: Bela Gem (engine untouched, panel, CC round trip, bit-exact vs plugin)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lv2-dev g++-aarch64-linux-gnu qemu-user python3-numpy
-      - name: Stereo L + R equals mono (same splices), silent sides at Mix 0 / 100
-        run: tests/run.sh --stereo --arm
-      - name: Null test against the base branch (expected to fail only when a change is meant to change the sound)
-        run: tests/run.sh origin/${{ github.base_ref || 'main' }} --arm
+      - run: git fetch origin main:refs/remotes/origin/main
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev lv2-dev g++-aarch64-linux-gnu
+      - run: tests/run.sh
+      - name: Warn if main has a newer engine
+        run: python3 tools/sync_engine.py --behind

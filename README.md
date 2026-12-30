@@ -1,192 +1,123 @@
-# RicocheT3K
+# RicocheT3K for the Bela Gem Stereo
 
-**Latest build can be installed from https://builder.mod.audio/install/z9eqd138**
+### ▶ [Try the screen and gamepad in your browser](https://guky667.github.io/RicocheT3K/gem/)
 
-A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on separate outputs), with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
+![The panel's screens, drawn by the real code](docs/panel-screens.png)
 
-<p align="center"><img src="images/face.png" alt="RicocheT3K pedal face" width="320"></p>
+A low-latency pitch shifter for guitar as a standalone Bela project: two pitches from −24 to +24 semitones, blended by Mix. It runs the same engine as the [MOD Dwarf plugin](https://github.com/guky667/RicocheT3K) and takes its controls either from its own screen and gamepad or from the Dwarf plugin's MIDI out. Mono in, mono out: both pitches, already mixed, come out of output 1 (Left); output 2 stays silent.
 
-- **Range:** −24 to +24 semitones, on two pitches
-- **Mix:** blend Pitch 1 into Pitch 2, e.g. −6/+6 for a shifted octave, or 0/+12 for an octave over your own pitch
-- **Two outputs:** Out L carries Pitch 1 and Out R carries Pitch 2, at their Mix shares. Connect both to one input for the blend, or split them to send each pitch to a different place
-- **Two modes:** always-on shifting (ACTIVE), or shifted by Pitch 1 with footswitch glides to ±Pitch 2 (GLIDE), where Mix sets how much of the bend you hear
-- **Glide curve:** shape the bend from slow-start to fast-start, with a live curve display on the pedal
-- **Tone crossover:** keeps pick attack and string sheen natural by leaving the top end unshifted
-- **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
-- **MIDI out:** every control goes out as a CC (14-bit for the fine ones) whenever it changes, and a **Remote** switch turns the pedal into a pure controller for another RicocheT3K
-- **Six factory presets** and a PDF manual built in
-
-Version **4.4**. Builds for the MOD Dwarf, Duo and Duo X.
+```
+guitar ─▶ (buffer/boost) ─▶ Gem input 1 ─▶ RicocheT3K ─▶ Gem output 1 (L) ─▶ amp
+                                              ▲
+Dwarf: RicocheT3K plugin in REMOTE ── MIDI ───┤
+                                              │
+front panel: 128x64 OLED + I2C gamepad ── I2C ┘   (optional; one source at a time)
+```
 
 ## Files
 
-| Path | What it is |
+| File | What it is |
 | --- | --- |
-| [`ricochet3k.mk`](ricochet3k.mk) | The complete plugin as one build recipe for MOD's online builder: DSP code, TTL files, pedal face, presets and manual |
-| [`docs/RicocheT3K-manual.pdf`](docs/RicocheT3K-manual.pdf) | The manual (also opens from "See documentation" in the plugin info) |
-| [`docs/INTERNALS.md`](docs/INTERNALS.md) | How the engine works inside: signal flow, splice search, Mix, glide, CPU |
-| [`src/`](src/) + [`tools/`](tools/README.md) | The sources the recipe is built from, and the scripts that build it, the manual and the face images. One control table, [`src/controls.py`](src/controls.py), feeds the ports, the MIDI map, the Gem's controls and the manual's tables |
-| [`bela/`](bela/README.md) | RicocheT3K for the Bela Gem Stereo: the same engine as a standalone Bela project, controlled by the Dwarf plugin over MIDI or by its own screen and gamepad |
-| [`tests/`](tests/README.md) | Null test, recipe check and Bela port check, run by GitHub Actions on every pull request |
-| [`index.html`](index.html) | Interactive guide to the Curve knob: drag Curve, Rise, Fall and Pitch, compare with a linear glide, and hear a test tone. [Open it live](https://guky667.github.io/RicocheT3K/) |
-| [`images/`](images) | Pedal face and photos of the suggested Dwarf mapping |
+| `RicocheT3K/render.cpp` | Bela glue only: audio in/out, MIDI ports, hot-plug scan, the panel thread |
+| `RicocheT3K/R3kControls.h` | The 12 controls (ranges, defaults) and how they turn into engine parameters. No Bela, no MIDI |
+| `RicocheT3K/R3kMidiMap.h` | The CC map shared with the Dwarf plugin, 14-bit pairing, the resync request. No Bela |
+| `RicocheT3K/R3kPanel.h` | The front panel: pages, button handling and screen drawing. No Bela, no I2C |
+| `RicocheT3K/R3kGfx.h` | 128x64 framebuffer (SSD1306 layout) and the 5x7 pixel font |
+| `RicocheT3K/R3kI2c.h` | OLED and gamepad drivers over Linux i2c-dev, plus the bus scan |
+| `RicocheT3K/R3kSettings.h` | The panel settings file (plain text, one `key value` per line) |
+| `RicocheT3K/R3kEngine.h` | The DSP, **copied** from the Dwarf plugin on `main`: never edit it here |
+| [`tools/sync_engine.py`](tools/sync_engine.py) | Brings the engine and the control ranges over from `main` |
+| [`tests/`](tests/README.md) | Checks that run on every pull request |
+
+The `RicocheT3K/` folder is the whole Bela project: copy it as is. How the engine works is explained in [INTERNALS.md](https://github.com/guky667/RicocheT3K/blob/main/docs/INTERNALS.md) on `main`.
 
 ## Install
 
-The quickest way: open the [latest build](https://builder.mod.audio/install/z9eqd138) and install it on your device. To build it yourself:
+1. Copy the project to the Gem, either by dragging the files into a new project called `RicocheT3K` in the Bela IDE, or:
+   `scp -r RicocheT3K root@bela.local:Bela/projects/` (or `192.168.7.2` over USB).
+2. In the IDE's project settings, set **Block size** to 16 and set the input gain for your buffered guitar signal. Optional: add `CPPFLAGS=-fno-finite-math-only` to the make parameters, so the build uses the same maths flags as MOD's builder.
+3. Run it. The console prints the sample rate, the block size and every MIDI port it opens.
+4. To start it at power-on, turn on **Run project on boot** in the IDE, or run `make -C ~/Bela PROJECT=RicocheT3K startup` on the Gem.
 
-1. Download [`ricochet3k.mk`](ricochet3k.mk).
-2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
-3. Install the build on your device, then add **RicocheT3K** (brand: guky667) to a pedalboard.
+Command line instead of the IDE: `make -C ~/Bela PROJECT=RicocheT3K CL="-p 16" CPPFLAGS=-fno-finite-math-only run`.
 
-After updating to a newer version, remove the plugin from your pedalboard and add it again, so the new face and presets load.
+## Connecting the Dwarf
 
-## Controls
+The Gem opens **every** MIDI port it finds, at start-up and then once a second, so either USB direction works:
 
-| Group | Control | Range | What it does |
+- **Gem USB-C → Dwarf USB-A (recommended).** The Gem shows up on the Dwarf as a class-compliant USB MIDI device, which the Dwarf's host port supports officially. The Dwarf also powers the Gem this way (500 mA max). If the Gem browns out or reboots, power it separately.
+- **Dwarf USB-B → Gem USB-A.** This needs the Dwarf's USB MIDI gadget mode, which MOD says works but doesn't support officially.
+
+On the Dwarf pedalboard:
+1. Turn on **REMOTE** on RicocheT3K, so the Dwarf only sends values and passes its audio through untouched.
+2. Connect the plugin's **MIDI Out** to the Gem's MIDI output port, and the Gem's MIDI input port to the plugin's **MIDI In**. The second link lets the Gem ask for a full resync.
+
+Whenever a MIDI device appears (at boot, or when you replug the cable), the Gem sends CC 26 and the plugin answers with every value. So the Gem always matches what the Dwarf shows, whichever one boots first. Until then the Gem uses the plugin's defaults (0 st, Mix 0, so the signal passes dry).
+
+## MIDI map (channel 1)
+
+| CC | Control | Range | |
 | --- | --- | --- | --- |
-| **Shift** | Pitch 1 | −24 to +24 st | First pitch. In GLIDE mode, the base pitch you play at and glide from |
-| | Mix | 0–100% | Blend from Pitch 1 (0%) to Pitch 2 (100%). Pitch 1's share goes to Out L, Pitch 2's to Out R. No dry level: set a pitch to 0 st to hear your own pitch. In GLIDE mode it sets where the glide lands: 100% full glide, 50% Pitch 1 plus a bending voice, 0% glide muted |
-| | Pitch 2 | −24 to +24 st | Second pitch. In GLIDE mode, the glide target measured from your original pitch: Up glides from Pitch 1 to +\|Pitch 2\|, Down to −\|Pitch 2\| |
-| **Glide** | Rise | 0–1000 ms | Glide time while a footswitch is held |
-| | Curve | −100 to +100% | Glide shape: negative starts slow, positive starts fast |
-| | Fall | 0–1000 ms | Glide time back after release |
-| | Up / Down | footswitches | Momentary glide up or down (needs GLIDE) |
-| **Settings** | Step / Float | toggle | STEP rounds both pitches to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
-| | Active / Glide | toggle | ACTIVE (top) is always shifted, blended by Mix. GLIDE (bottom) is shifted by Pitch 1 and glides while Up or Down is held |
-| | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
-| | Buffer | 12–48 ms, 1 ms steps (default 23) | Shifter window. Shorter is tighter, longer is smoother on low notes |
+| 14 (+46) | Pitch 1 | −24 … +24 st | 14-bit |
+| 15 | Mix | 0 … 100 % | |
+| 16 (+48) | Pitch 2 | −24 … +24 st | 14-bit |
+| 17 (+49) | Rise | 0 … 1000 ms | 14-bit |
+| 18 | Curve | −100 … +100 % | |
+| 19 (+51) | Fall | 0 … 1000 ms | 14-bit |
+| 20 | STEP | off / on | |
+| 21 | GLIDE mode | ACTIVE / GLIDE | |
+| 22 (+54) | Tone | 1000 … 20000 Hz | 14-bit |
+| 23 | Buffer | 12 … 48 ms | |
+| 24 / 25 | Glide Up / Down | momentary | |
+| 26 | Resync request | any value | |
 
-The curve window's top line shows two readouts: **splices per second** and the average splice **match** (100% = identical waveforms). They help you pick a Buffer and don't change the sound.
+Values are scaled over each control's full range, MSB first and then the LSB on CC+32. The Gem snaps each value to the Dwarf's knob steps (0.1 st, 1 %, 5 % Curve, 100 Hz Tone), so every knob position lands on the same engine setting as on the Dwarf. `tests/run.sh` checks every step of every control, and runs the plugin and the Gem side by side to check that the audio comes out bit-identical.
 
-The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
+## Front panel (screen + gamepad)
 
-## Suggested Dwarf mapping
+Optional. Without a gamepad the Gem follows the Dwarf, whatever Source says.
 
-Two footswitch pages let you switch between shifting and gliding while standing:
+**Hardware:** an SSD1306 128x64 OLED (Adafruit 1.3", I2C address 0x3D or 0x3C) and the Adafruit Mini I2C Gamepad (seesaw, 0x50), both on the Gem's I2C bus (3.3 V, SDA, SCL, GND; Qwiic/STEMMA QT cables chain them). Both are found on their own: the Gem looks on every `/dev/i2c-*` bus at start-up and again every 2 s, so either can be plugged in later. Addresses the system already uses (in the device tree, such as the board EEPROM at 0x50 on i2c-0) are skipped. The OLED is probed with one 0x00 byte; the gamepad with the seesaw's HW_ID handshake, and only accepted if a seesaw chip ID comes back. To pin one bus, set `kPanelBus` in `R3kI2c.h`. The console prints what the scan sees, for example `I2C scan: i2c-0:50(system) i2c-1:3d+OLED+PAD` (`(system)` = an address the board itself uses, skipped), and `panel found` once it opens the screen or pad. On the Gem Stereo this was built on, the panel is on i2c-1. 400 kHz I2C is recommended (a full screen takes about 25 ms at 400 kHz, 100 ms at 100 kHz; the screen is only sent when it changes).
 
-| Page | Knobs | Footswitches |
-| --- | --- | --- |
-| 1, knob page I | Pitch 1, Mix, Pitch 2 | STEP, GLIDE |
-| 1, knob page II | Preset list, Tone, Buffer | STEP, GLIDE |
-| 2 | Rise, Curve, Fall | Glide Up, Glide Down |
+**Buttons:**
 
-The left footswitch flips between the pages.
+| Button | Does |
+| --- | --- |
+| Start / Select | previous / next page |
+| Y / A | previous / next control on the page |
+| X / B | value up / down; hold to repeat (faster after 1.2 s, 5x bigger steps after 2 s for Pitch in FLOAT, Mix and Tone) |
 
-<p>
-<img src="images/dwarf-page1-shift.jpg" alt="Dwarf page 1: Pitch 1, Mix, Pitch 2" width="32%">
-<img src="images/dwarf-page1-tone-buffer.jpg" alt="Dwarf page 1, knob page II: presets, Tone, Buffer" width="32%">
-<img src="images/dwarf-page2-glide.jpg" alt="Dwarf page 2: Rise, Curve, Fall" width="32%">
-</p>
+**Pages:**
 
-## Factory presets
-
-| Preset | Pitch 1 | Mix | Pitch 2 | Notes |
+| Page | Left | Middle | Right | Bottom strip |
 | --- | --- | --- | --- | --- |
-| -8 Doom | −8 | 0% | 0 | |
-| -4 Monu | −4 | 0% | 0 | |
-| -1 Peri | −1 | 0% | 0 | |
-| +1 Tess | +1 | 0% | 0 | |
-| ~12 Bitter | −6 | 50% | +6 | Shifted octave |
-| /24 Strand | 0 | 50% | +24 | GLIDE mode (harmony bend), FLOAT, Curve −25% |
+| SHIFT | Pitch 1 | Mix | Pitch 2 | Mix position P1 ↔ P2 |
+| TONE | Tone (kHz) | Buffer (ms) | Step (1 st = STEP, 0.1 = FLOAT) | Tone on a log scale |
+| GEM | Source: MIDI (Dwarf) or PAD | Bypass | MIDI link: X or B sends RESYNC | who has control |
 
-All presets use Rise/Fall 150 ms, Tone 4000 Hz and Buffer 23 ms, and STEP unless noted. Presets don't change the glide footswitches; /24 Strand needs Up and Down assigned to footswitches.
+Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz Tone, Buffer 12 to 48 ms in 1 ms steps.
 
-## Interactive glide curve guide
+**One source at a time.** With Source = MIDI the Dwarf is in control and the gamepad only browses pages, toggles Bypass and changes Source (a value button shows "DWARF HAS CONTROL"); a Dwarf change on another page shows briefly at the bottom. With Source = PAD the gamepad is in control and MIDI in is ignored. Switching back to MIDI sends CC 26, so the Dwarf sends every value and the Gem follows it again. The Gem never sends values to the Dwarf.
 
-Try it in your browser: **https://guky667.github.io/RicocheT3K/**
+**Bypass** fades the shifter out and then passes the guitar straight through, with no processing (like the plugin's Remote switch). It always starts off.
 
-Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page is [`index.html`](index.html), served by GitHub Pages.
+**Header:** page name and page dots, then `BYP` (inverted) when bypassed, `PAD` or an inverted `DW` for the source, `STP`/`FLT` for the step mode. The screen dims after 30 s without a change and goes dark after 10 minutes; any button or Dwarf change wakes it.
 
-## Changelog
+**Settings** (Source and the panel's values) are saved to `/root/RicocheT3K-panel.txt` 2 s after the last change and loaded at start. With no file the Gem starts on PAD (the gamepad in control); while no gamepad is found it follows MIDI anyway. Delete the file to go back to the defaults.
 
-**4.6**
-- Performance view: the pedal face there now works like the one on the pedalboard. The Glide Up/Down footswitches respond, and the Pitch labels, curve window, Splices/Match readouts and the STEP/GLIDE labels show up. mod-ui gives that view its own copy of the face, and the plugin's script now updates both.
-- No changes to the sound.
+**Threads:** I2C runs in its own thread and never touches the audio thread. The two share only a few atomics: the panel writes values, Source, Bypass and a resync flag; the audio thread publishes the Dwarf's values for the screen.
 
-**4.5**
-- New look in guky667's colours: violet and green for the name, outline, dividers, curve window and REMOTE badge (the Shift and Glide page colours stay). New knob, drawn as a vector sprite (SVG) that is lighter than the old PNG.
-- Readouts in the curve window: splices per second and the average splice match, refreshed about twice a second. They replace the "GLIDE CURVE" label. Two new output ports at the end (splice_rate, match); existing pedalboards keep working.
-- Face is 320x575: the bottom has a little headroom so nothing gets cut off in the browser.
-- Credits: the dual shifter was inspired by the Valeton GP-50's shifter (manual, README and recipe header).
-- Under the hood: one control table (src/controls.py) now generates the control ports, the MIDI CC map, the Gem's controls and the manual's tables, so they can't drift apart.
-- Sound check: the audio matches 4.4 bit for bit in all 56 test cases, mono and stereo. The readouts only count.
+## Tested on hardware
 
-**4.4**
-- Two outputs: Out L carries Pitch 1 and Out R carries Pitch 2, each at its Mix share, so both together are exactly the old mono sound. Mix works as before. In Glide mode Out L holds Pitch 1 and Out R carries the glide. The new output port goes at the end; existing connections to the old output now carry Pitch 1's share.
-- Glide targets are measured from your original pitch, like Pitch 1 and Pitch 2 in Active: Up glides from Pitch 1 to +|Pitch 2|, Down to −|Pitch 2|. With Pitch 2 at 0 both glide back to the original pitch.
-- Buffer is a plain number from 12 to 48 ms in 1 ms steps (default 23) instead of a 20–60 ms list. Presets use 23 ms (the steadiest setting for +24 on the low A string). Saved pedalboards store the old list position, so set Buffer again on those. MIDI CC 23 now covers 12–48 ms.
-- Sound check: in Active mode the audio matches 4.3 bit for bit in all test cases at the same Buffer. The new stereo test checks that L + R equals the mono output in every case, with identical splices.
+- **Block size:** it runs well at 48 kHz with 16-frame blocks, with no latency you can feel. At 8 frames it drops single blocks when you pick hard with two voices, because the splice search for a pick attack happens within one block. Stay at 16.
+- **Dwarf over MIDI:** the two find each other whichever one boots first.
+- **Front panel:** the OLED and the gamepad are both found and feel instant.
+- **Not on the Gem's own panel yet:** glides. The engine and the MIDI map have them, so the Dwarf's footswitches can send them; that path is checked on a PC only.
 
-**4.3**
-- MIDI out: every control is sent as a CC on channel 1 whenever its value changes, whatever changed it (web UI, Dwarf knobs and footswitches, snapshots, MIDI learn). All values go out once when the pedalboard loads. Pitch 1, Pitch 2, Rise, Fall and Tone also send 14-bit fine values (CC + 32). The CC map is in the manual.
-- MIDI in: CC 26 asks the plugin to send every control again (for a device that starts up after the Dwarf).
-- Remote switch (REMOTE badge in the header): no shifting, the audio passes straight through and the plugin only sends MIDI, so it costs almost no CPU.
-- New ports go at the end (remote, MIDI In, MIDI Out), so existing pedalboards and presets keep working. Presets don't touch Remote.
-- Sound check: with Remote off, the audio matches 4.2 bit for bit in all 56 test cases. A new MIDI test checks the CC map, the 10 ms rate limit, resync and Remote.
+## Other devices
 
-**4.2**
-- Mix works in Glide mode again, with the same meaning as in Active: it sets where the glide lands. 100% is the classic glide (one voice), 50% keeps Pitch 1 and bends a second voice out on your curve, and 0% mutes the glide. At rest you only hear Pitch 1 on one voice, so there's no phasing and no extra CPU. On an expression pedal, Mix becomes a whammy depth control.
-- /24 Strand (Glide, Mix 50%) is now a harmony bend.
-- Face: STEP/FLOAT lights up white. The rocker now reads ACTIVE on top and GLIDE on the bottom, matching the rows. In Glide mode Mix turns yellow like Pitch 2 instead of dimming, and the curve window says when Mix 0% mutes the glide.
-- Sound check: Active, and Glide at Mix 100%, match 4.1 splice for splice (x86 and aarch64 with the Dwarf's flags). Glide at Mix 0% is bit-identical to plain Pitch 1.
-
-**4.1** (follows 2.28; 4.0 was a test build. The version skips 3 because LV2 treats odd minor versions as development releases)
-- Two pitches: the controls are now Pitch 1, Mix and Pitch 2. Mix blends Pitch 1 into Pitch 2, and there is no separate dry level (set a pitch to 0 st for your own pitch). One copy of your original signal still sits above Tone.
-- Glide mode: always shifted by Pitch 1; Up/Down glide from there by ±Pitch 2 (clamped to ±24 st). Mix is ignored in Glide mode.
-- STEP applies to both pitches.
-- CPU: a pitch at 0 st, or faded out by Mix at 0%/100%, isn't processed. One shifted pitch costs the same as 2.28; two blended pitches cost about 1.5x.
-- Sound: with Mix at 0% and Pitch 2 at 0, the output matches 2.28 splice for splice (checked on x86 and on aarch64 with the Dwarf's compiler flags).
-- New face: rows Pitch 1/Mix/Pitch 2, Rise/Curve/Fall, then STEP, GLIDE, Tone and Buffer; the footswitches sit under the curve window. In Glide mode the Pitch 2 label turns yellow and Mix dims.
-- Buffer defaults to 24 ms. New factory presets replace the old six.
-- Port layout changed (new pitch2 port, Mix now blends the two pitches): re-add the plugin to pedalboards, and old saved settings won't carry over.
-- Taller face (320x580) so the footswitch labels have room, with the top two rows spread out evenly.
-- Manual: rewritten for the new controls, with a new suggested Dwarf mapping (photos of the 4.x pages).
-
-**2.28**
-- Credits: the pitch-shifter engine is a port of the TONE3000 plugin's pitch shifter (MIT), and the glide is inspired by the DigiTech Ricochet. The TONE3000 copyright notice is now in the recipe, LICENSE and manual.
-- Manual: new "Origins" paragraph. No changes to the sound, face or presets.
-
-**2.27**
-- Performance update: the splice search uses about half the CPU on average, and the heaviest blocks are 2 to 3.5x lighter, which helps most at 64-frame buffer sizes.
-- The sound is unchanged: the splice points are identical to 2.26.
-- Manual: version 2.27, plus a "CPU and latency" note.
-
-**2.26**
-- Glide controls (Rise, Curve, Fall) and the Up/Down footswitches dim when the Glide toggle is set to Active. The 2.25 dimming never showed in mod-ui.
-- The Up/Down LEDs light only in Glide mode.
-
-**2.24**
-- The plugin settings (mapping) panel uses the page colours for its groups: Shift is red, Glide is yellow, Switches are grey.
-- Face: STEP/FLOAT labels are red. GLIDE/ACTIVE shows red for Active and yellow for Glide. The Up/Down footswitches and their LEDs are yellow.
-
-**2.23**
-- In STEP mode the face shows Pitch as a whole number.
-- Control groups are colour-coded to match the Dwarf pages: Shift is red, Glide is yellow, Switches are grey.
-- Manual: consistent naming for the toggles, and colour-coded groups.
-
-**2.22**
-- Rocker switch art now matches the active setting.
-
-**2.21**
-- Taller face so labels never touch the separators. Footswitches are now labelled Up and Down.
-- Manual: added a suggested Dwarf mapping section.
-
-**2.20**
-- New layout in three groups: Shift (Pitch, Tone, Mix, Buffer), Glide (Rise, Curve, Fall) and Switches (STEP, GLIDE, Up, Down). The same order is used on the face and in the Dwarf's settings.
-- STEP/FLOAT and GLIDE/ACTIVE are now rocker switches.
-
-**2.19**
-- Plugin ID changed to `urn:guky667:ricochet3k`. MOD treats it as a new plugin, so re-add it to pedalboards. Presets saved on earlier versions don't carry over.
-- Credits updated.
-
-**2.18**
-- Six factory presets and a built-in PDF manual.
-
-**2.16–2.17**
-- Glide curve window on the pedal face.
-
-The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.x added the second pitch around the same engine.
+- [MOD Dwarf](https://github.com/guky667/RicocheT3K): the original plugin, on the `main` branch
+- [Valeton GP-50](https://github.com/guky667/RicocheT3K/tree/GP-50): notes, manual and demo of a private build
 
 ## Credits
 
@@ -196,9 +127,7 @@ Made by **guky667**, with **Gemini** and **Claude**.
 - **Glide:** inspired by the DigiTech Ricochet. Ricochet + TONE3000 = **RicocheT3K**.
 - **Dual shifter:** the two pitches blended by Mix were inspired by the Valeton GP-50's shifter.
 
-RicocheT3K is an independent project, not affiliated with or endorsed by TONE3000, DigiTech or Valeton. TONE3000, DigiTech, Ricochet, Valeton and GP-50 are trademarks of their respective owners.
-
-Built with the [MOD plugin playbook](https://github.com/Kiwooky/MOD-plugin-playbook) (MIT) and MOD's [plugin cookbook](https://github.com/mod-audio/mod-plugin-cookbook) (MIT, © 2026 MOD Audio Limited). The recipe fetches [DPF](https://github.com/DISTRHO/DPF) (ISC) at build time.
+RicocheT3K is an independent project, not affiliated with or endorsed by Bela, Adafruit, MOD Audio, TONE3000, DigiTech or Valeton. TONE3000, DigiTech, Ricochet, Valeton and GP-50 are trademarks of their respective owners.
 
 ## License
 

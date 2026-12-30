@@ -6,7 +6,7 @@
 //   PAD   the front panel (R3kPanel.h): a 128x64 OLED and the Mini I2C Gamepad. MIDI in is ignored.
 // Without a gamepad attached it follows the Dwarf, whatever Source says.
 //
-// Layout: R3kEngine.h   the DSP, generated from src/engine.cpp (never edit it here)
+// Layout: R3kEngine.h   the DSP, copied from the Dwarf plugin on main (never edit it here)
 //         R3kControls.h the 12 controls and their mapping to the engine
 //         R3kMidiMap.h  the CC map and 14-bit pairing
 //         R3kPanel.h    panel pages, buttons and screen drawing   R3kGfx.h  framebuffer + font
