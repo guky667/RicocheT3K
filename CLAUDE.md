@@ -48,6 +48,7 @@ sessions learned the hard way. Read it before changing anything, then read
 | `bela/RicocheT3K/` | Bela Gem project; `R3kEngine.h` is generated from `src/engine.cpp` |
 | `docs/INTERNALS.md` | Signal flow, splice search, Mix, glide, CPU: read it before touching the engine |
 | `index.html` | Interactive glide curve guide, served by GitHub Pages from the repo root (keep it there) |
+| `gp50/index.html` | Interactive drawing of the GP-50 build, served by GitHub Pages at `/gp50/`. The `GP-50` branch has the same file: change both |
 
 ## Everyday workflow
 
