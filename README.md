@@ -11,7 +11,7 @@ Turn the knobs, press the buttons and hold the footswitch on an interactive draw
 > [!WARNING]
 > **Flash at your own risk.** This is a hobby project, not a Valeton product. It isn't made, endorsed or supported by Valeton. It replaces your pedal's whole firmware, it may affect your warranty, and nobody here can promise it won't cause problems. Read the [disclaimer](#disclaimer) first.
 >
-> **Private build (R1.1.0f).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
+> **Private build (R1.1.0h).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
 
 ## What you lose
 
@@ -21,7 +21,7 @@ The GP-50 becomes a pitch shifter and nothing else. Amps, cabs, all other effect
 
 **There is nothing to install here, and no download is planned.** The finished file is mostly Valeton's own firmware, and sharing a changed copy needs their written permission, which we don't have. This branch holds only the manual and [notes on our own part of the work](KNOWLEDGE.md), as a record of a private hobby build.
 
-The build that was tested is R1.1.0f: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
+The build that was tested is R1.1.0h: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
 
 The output level is the volume of the preset that was active when you flashed, and it can't be changed on the pedal. Pick a preset with a sensible volume first.
 
@@ -51,7 +51,7 @@ The three small knobs follow the page:
 |---|---|---|---|
 | **SHIFT** | Pitch 1 | Mix | Pitch 2 |
 | **GLIDE** | Rise | Curve | Fall |
-| **TONE** | Tone | Gain | Buffer |
+| **TONE** | Tone | Gain | Quiet |
 
 Turn a knob fast to make bigger jumps.
 
@@ -81,7 +81,7 @@ Each mode remembers its own Mix.
 | Mix | 0 to 100% | 100% in GLIDE, 0% in ACTIVE | See above |
 | Tone | 1 to 20 kHz | 4 kHz | Above this frequency you hear your original pick attack, which keeps it crisp. At 20 kHz it reads OFF and everything is shifted |
 | Gain | -12 to +12 dB | 0 dB | Input level, before the shifter. It works in bypass too |
-| Buffer | 12 to 32 ms | 23 ms | Longer tracks low strings more steadily, shorter feels tighter |
+| Quiet | ON, OFF | OFF | Turn right for ON. The animals stop moving, the screen is only redrawn when you change something, and background checks stop. It's there in case you ever hear the screen in your sound. We don't know yet if it makes a difference |
 | Rise, Fall | 0 ms to 1 s | 150 ms | Time to glide there and back |
 | Curve | -100 to +100 | 0 | 0 is a straight line, plus starts fast and lands softly, minus starts slowly and ends fast |
 
@@ -90,7 +90,10 @@ The GLIDE page draws the curve as you change it, upside down when the glide goes
 ### Good to know
 
 - At 0 st your signal passes through unshifted.
-- The heaviest settings, such as +24 and +17 together at Buffer 32, are close to our estimate of what the pedal can process, so they may tick.
+- There is no Buffer knob any more. The shifter finds the shortest jump that fits the note you play, so there is nothing to set.
+- In bypass the shifter stops completely. When you switch it on, you hear your dry guitar for about 26 ms while it fills up.
+- Every pair of pitches we tried stays within what the pedal can process. Full chords sound best between -6 and +6. Big upward shifts are meant for single notes.
+- The low-battery icon appears when the pedal runs on its battery and it's nearly empty. With Quiet on, it only updates after you change something.
 - Settings save themselves shortly after a change. The pedal always wakes up with the shifter on.
 - **Off:** hold SAVE + EXIT + GLOBAL for a few seconds. **On:** hold SAVE + GLOBAL.
 
@@ -131,6 +134,6 @@ It isn't affiliated with or endorsed by TONE3000, MOD Audio, DigiTech or Pepperc
 
 ## Credits and licence
 
-Made by guky667 and Claude. The shifter comes from [RicocheT3K](https://github.com/guky667/RicocheT3K) for the MOD Dwarf by guky667, Gemini & Claude, whose engine is ported from the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin). None of this would exist without the [Peppercorn](https://github.com/sfranjou/peppercorn) SDK and research by Sebastian Franjou.
+Made by guky667 and Claude. The shifter comes from [RicocheT3K](https://github.com/guky667/RicocheT3K) for the MOD Dwarf by guky667, Gemini & Claude, whose engine is ported from the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin). This build's engine was rewritten from the ground up and still uses that plugin's pick detector settings, match-based fades and Tone split (MIT, © 2026 TONE3000). None of this would exist without the [Peppercorn](https://github.com/sfranjou/peppercorn) SDK and research by Sebastian Franjou.
 
 These notes are MIT, like the rest of this repository ([LICENSE](LICENSE)). The pixel font on the screen is Silkscreen by Jason Kottke (SIL Open Font License 1.1). No Valeton firmware, firmware file or installer is included.
