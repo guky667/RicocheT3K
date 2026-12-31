@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
   // Navigation
   CHECK(p.page() == 0 && p.sel() == 0, "start page");
   tap(p, st, ms, kBtnSelect); CHECK(p.page() == 1, "Select = next page");
-  tap(p, st, ms, kBtnStart); tap(p, st, ms, kBtnStart); CHECK(p.page() == 2, "Start = previous page (wraps)");
+  tap(p, st, ms, kBtnStart); tap(p, st, ms, kBtnStart); CHECK(p.page() == 3, "Start = previous page (wraps)");
   tap(p, st, ms, kBtnSelect); CHECK(p.page() == 0, "wrap to SHIFT");
   tap(p, st, ms, kBtnY); CHECK(p.sel() == 2, "Y = previous slot (wraps)");
   tap(p, st, ms, kBtnA); CHECK(p.sel() == 0, "A = next slot");
@@ -68,6 +68,17 @@ int main(int argc, char** argv) {
   p.update(ms, 0, st); ms += 10;
   st.val[kMix] = 50.0f;
 
+  // ENGINE page: two slots; Buffer only moves with the old engine
+  {
+    Panel q; PanelState a = defaults(); uint32_t t = 100;
+    tap(q, a, t, kBtnSelect); tap(q, a, t, kBtnSelect); CHECK(q.page() == 2, "ENGINE page");
+    tap(q, a, t, kBtnA); o = tap(q, a, t, kBtnX); CHECK(a.val[kBuffer] == 23.0f && !o.changed, "Buffer locked on the new engine");
+    tap(q, a, t, kBtnA); CHECK(q.sel() == 0, "two slots wrap");
+    o = tap(q, a, t, kBtnX); CHECK(a.val[kClassic] == 1.0f && o.changed, "X = old engine");
+    tap(q, a, t, kBtnY); tap(q, a, t, kBtnX); CHECK(a.val[kBuffer] == 24.0f, "Buffer moves on the old engine");
+    CHECK(settingsToText(a).find("classic 1") != std::string::npos, "engine saved");
+  }
+
   // One-way control: with the Dwarf in control the pad can't change the sound
   st.pad = false;
   const float before = st.val[kMix];
@@ -76,7 +87,7 @@ int main(int argc, char** argv) {
   shot("locked-toast");
   // ...but it can still switch Source, bypass and resync
   tap(p, st, ms, kBtnStart);  // GEM page
-  CHECK(p.page() == 2 && p.sel() == 0, "GEM page");
+  CHECK(p.page() == 3 && p.sel() == 0, "GEM page");
   o = tap(p, st, ms, kBtnX); CHECK(st.pad && o.changed && !o.resync, "Source -> PAD");
   o = tap(p, st, ms, kBtnB); CHECK(!st.pad && o.resync, "Source -> MIDI asks the Dwarf for a resync");
   tap(p, st, ms, kBtnA); o = tap(p, st, ms, kBtnX); CHECK(st.bypass && o.changed, "Bypass on");
@@ -131,7 +142,9 @@ int main(int argc, char** argv) {
     s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/1-shift.pgm");
     tap(s1, a, t, kBtnA); a.val[kStep] = 0; a.val[kPitch2] = -12.3f; s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/2-shift-float.pgm");
     a.val[kStep] = 1; tap(s1, a, t, kBtnSelect); a.val[kTone] = 3100; s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/3-tone.pgm");
-    tap(s1, a, t, kBtnSelect); a.pad = false; s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/4-gem-dwarf.pgm");
+    tap(s1, a, t, kBtnSelect); s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/3b-engine-new.pgm");
+    a.val[kClassic] = 1; a.bypass = true; s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/3c-engine-old.pgm");
+    a.val[kClassic] = 0; a.bypass = false; tap(s1, a, t, kBtnSelect); a.pad = false; s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/4-gem-dwarf.pgm");
     a.bypass = true; tap(s1, a, t, kBtnA); tap(s1, a, t, kBtnA); s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/5-gem-bypass-midi.pgm");
     tap(s1, a, t, kBtnSelect); s1.midiChanged(kTone, a, t); s1.draw(fb, a, t); if (!outDir.empty()) savePgm(fb, outDir + "/6-toast.pgm");
   }

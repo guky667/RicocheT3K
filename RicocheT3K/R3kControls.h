@@ -1,6 +1,6 @@
 // RicocheT3K for Bela Gem: the parameter model.
 // Knows nothing about Bela, MIDI or a screen: the Dwarf (MIDI) and the gamepad panel both set the
-// same 12 values, one of them at a time.
+// same 13 values, one of them at a time.
 // Copyright (c) 2026 guky667, Gemini & Claude. SPDX-License-Identifier: MIT
 #pragma once
 #include <cmath>
@@ -9,8 +9,8 @@
 
 namespace r3k {
 
-// Same controls, ranges and defaults as the Dwarf plugin's ports 2..13 (src/controls.py on main).
-enum Ctl { kPitch1, kMix, kPitch2, kRise, kCurve, kFall, kStep, kGlideMode, kTone, kBuffer, kGlideUp, kGlideDown, kNumCtl };
+// Same controls, ranges and defaults as the Dwarf plugin's ports 2..13 and 20 (src/controls.py on main).
+enum Ctl { kPitch1, kMix, kPitch2, kRise, kCurve, kFall, kStep, kGlideMode, kTone, kBuffer, kGlideUp, kGlideDown, kClassic, kNumCtl };
 
 struct CtlInfo {
   const char* name;
@@ -31,6 +31,7 @@ constexpr CtlInfo kCtlInfo[kNumCtl] = {
   {"Buffer", 12.0f, 48.0f, 23.0f, 1.0f, false},  // ms
   {"Glide Up", 0.0f, 1.0f, 0.0f, 0.0f, true},
   {"Glide Down", 0.0f, 1.0f, 0.0f, 0.0f, true},
+  {"Classic", 0.0f, 1.0f, 0.0f, 0.0f, true},
 };
 
 class Controls {
@@ -66,6 +67,7 @@ class Controls {
     p.glideMode = val_[kGlideMode] >= 0.5f;
     const bool u = val_[kGlideUp] >= 0.5f, d = val_[kGlideDown] >= 0.5f;
     p.glide = (u && !d) ? Glide::Up : (d && !u) ? Glide::Down : Glide::None;
+    p.classic = val_[kClassic] >= 0.5f;
     p.remote = bypass;  // the engine fades to dry and stops, as in the Dwarf plugin's Remote mode
     return p;
   }

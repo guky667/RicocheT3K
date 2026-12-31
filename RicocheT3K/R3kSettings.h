@@ -13,6 +13,7 @@ namespace r3k {
 struct SettingKey { const char* key; int id; };
 constexpr SettingKey kSettingKeys[] = {
   {"pitch1", kPitch1}, {"mix", kMix}, {"pitch2", kPitch2}, {"tone", kTone}, {"buffer", kBuffer}, {"step", kStep},
+  {"classic", kClassic},
 };
 
 inline std::string settingsToText(const PanelState& st) {

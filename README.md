@@ -4,7 +4,7 @@
 
 ![The panel's screens, drawn by the real code](docs/panel-screens.png)
 
-A low-latency pitch shifter for guitar as a standalone Bela project: two pitches from −24 to +24 semitones, blended by Mix. It runs the same engine as the [MOD Dwarf plugin](https://github.com/guky667/RicocheT3K) and takes its controls either from its own screen and gamepad or from the Dwarf plugin's MIDI out. Mono in, mono out: both pitches, already mixed, come out of output 1 (Left); output 2 stays silent.
+A low-latency pitch shifter for guitar as a standalone Bela project: two pitches from −24 to +24 semitones, blended by Mix. It runs the same two engines as the [MOD Dwarf plugin](https://github.com/guky667/RicocheT3K) (since its version 4.7: a new one, on by default, and the classic one) and takes its controls either from its own screen and gamepad or from the Dwarf plugin's MIDI out. Mono in, mono out: both pitches, already mixed, come out of output 1 (Left); output 2 stays silent.
 
 ```
 guitar ─▶ (buffer/boost) ─▶ Gem input 1 ─▶ RicocheT3K ─▶ Gem output 1 (L) ─▶ amp
@@ -19,7 +19,7 @@ front panel: 128x64 OLED + I2C gamepad ── I2C ┘   (optional; one source at
 | File | What it is |
 | --- | --- |
 | `RicocheT3K/render.cpp` | Bela glue only: audio in/out, MIDI ports, hot-plug scan, the panel thread |
-| `RicocheT3K/R3kControls.h` | The 12 controls (ranges, defaults) and how they turn into engine parameters. No Bela, no MIDI |
+| `RicocheT3K/R3kControls.h` | The 13 controls (ranges, defaults) and how they turn into engine parameters. No Bela, no MIDI |
 | `RicocheT3K/R3kMidiMap.h` | The CC map shared with the Dwarf plugin, 14-bit pairing, the resync request. No Bela |
 | `RicocheT3K/R3kPanel.h` | The front panel: pages, button handling and screen drawing. No Bela, no I2C |
 | `RicocheT3K/R3kGfx.h` | 128x64 framebuffer (SSD1306 layout) and the 5x7 pixel font |
@@ -70,6 +70,7 @@ Whenever a MIDI device appears (at boot, or when you replug the cable), the Gem 
 | 23 | Buffer | 12 … 48 ms | |
 | 24 / 25 | Glide Up / Down | momentary | |
 | 26 | Resync request | any value | |
+| 27 | Classic engine | off / on | |
 
 Values are scaled over each control's full range, MSB first and then the LSB on CC+32. The Gem snaps each value to the Dwarf's knob steps (0.1 st, 1 %, 5 % Curve, 100 Hz Tone), so every knob position lands on the same engine setting as on the Dwarf. `tests/run.sh` checks every step of every control, and runs the plugin and the Gem side by side to check that the audio comes out bit-identical.
 
@@ -92,10 +93,13 @@ Optional. Without a gamepad the Gem follows the Dwarf, whatever Source says.
 | Page | Left | Middle | Right | Bottom strip |
 | --- | --- | --- | --- | --- |
 | SHIFT | Pitch 1 | Mix | Pitch 2 | Mix position P1 ↔ P2 |
-| TONE | Tone (kHz) | Buffer (ms) | Step (1 st = STEP, 0.1 = FLOAT) | Tone on a log scale |
+| TONE | Tone (kHz) | Step (1 st = STEP, 0.1 = FLOAT) | | Tone on a log scale |
+| ENGINE | Engine: NEW or OLD (classic) | Buffer (ms), OLD only | | what the engine needs |
 | GEM | Source: MIDI (Dwarf) or PAD | Bypass | MIDI link: X or B sends RESYNC | who has control |
 
 Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz Tone, Buffer 12 to 48 ms in 1 ms steps.
+
+**Two engines.** NEW is the default: it follows the note more closely, plays chords cleaner and has no Buffer to set. OLD is the engine from before, unchanged. You can switch while playing. A settings file or a Dwarf plugin from before 4.7 doesn't know the switch, so the Gem then uses NEW.
 
 **One source at a time.** With Source = MIDI the Dwarf is in control and the gamepad only browses pages, toggles Bypass and changes Source (a value button shows "DWARF HAS CONTROL"); a Dwarf change on another page shows briefly at the bottom. With Source = PAD the gamepad is in control and MIDI in is ignored. Switching back to MIDI sends CC 26, so the Dwarf sends every value and the Gem follows it again. The Gem never sends values to the Dwarf.
 
@@ -109,7 +113,7 @@ Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz To
 
 ## Tested on hardware
 
-- **Block size:** it runs well at 48 kHz with 16-frame blocks, with no latency you can feel. At 8 frames it drops single blocks when you pick hard with two voices, because the splice search for a pick attack happens within one block. Stay at 16.
+- **Block size:** it runs well at 48 kHz with 16-frame blocks, with no latency you can feel. At 8 frames it drops single blocks when you pick hard with two voices, because the splice search for a pick attack happens within one block. Stay at 16. That was measured with the old engine. The new one spreads its search evenly (on a PC its heaviest 8-frame block needs between a fifth and a ninth of the old one's search work), so 8 frames may work with it, but nobody has tried it on a Gem yet.
 - **Dwarf over MIDI:** the two find each other whichever one boots first.
 - **Front panel:** the OLED and the gamepad are both found and feel instant.
 - **Not on the Gem's own panel yet:** glides. The engine and the MIDI map have them, so the Dwarf's footswitches can send them; that path is checked on a PC only.
@@ -123,7 +127,7 @@ Steps match the Dwarf's knobs: 1 st (STEP) or 0.1 st (FLOAT), 1 % Mix, 100 Hz To
 
 Made by **guky667**, with **Gemini** and **Claude**.
 
-- **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude.
+- **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude. That is the classic engine; the new one keeps its pick detector and its match-based crossfade.
 - **Glide:** inspired by the DigiTech Ricochet. Ricochet + TONE3000 = **RicocheT3K**.
 - **Dual shifter:** the two pitches blended by Mix were inspired by the Valeton GP-50's shifter.
 

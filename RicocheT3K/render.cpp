@@ -7,7 +7,7 @@
 // Without a gamepad attached it follows the Dwarf, whatever Source says.
 //
 // Layout: R3kEngine.h   the DSP, copied from the Dwarf plugin on main (never edit it here)
-//         R3kControls.h the 12 controls and their mapping to the engine
+//         R3kControls.h the 13 controls and their mapping to the engine
 //         R3kMidiMap.h  the CC map and 14-bit pairing
 //         R3kPanel.h    panel pages, buttons and screen drawing   R3kGfx.h  framebuffer + font
 //         R3kI2c.h      OLED and gamepad drivers (i2c-dev)       R3kSettings.h  saved panel settings

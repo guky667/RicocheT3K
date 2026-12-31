@@ -29,8 +29,10 @@ GitHub Pages site with every interactive demo.
   never runs in `render()`.
 - The I2C probe uses one written byte, because the AM62's i2c-omap doesn't support SMBus quick-write.
   The gamepad is found by its seesaw HW_ID handshake.
-- **Stay at 48 kHz / 16 frames.** 8 frames drops blocks on hard picks: the onset splice search runs
-  whole in one block. Spreading it out would change the sound or add latency.
+- Two engines since plugin 4.7: control `kClassic` (CC 27), default off = the new engine. Buffer only
+  works with the classic one, so the panel locks it otherwise.
+- **Stay at 48 kHz / 16 frames.** With the classic engine 8 frames drops blocks on hard picks: its onset
+  splice search runs whole in one block. The new engine spreads it, but is untested at 8.
 - In a test driver, time knob moves so they can't land on a block boundary: `-ffast-math` rounds a
   boundary time into the wrong block and fakes a diff.
 - The demo is `gem/index.html` on the `website` branch. Its screen code mirrors `R3kPanel.h` and
