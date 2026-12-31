@@ -24,6 +24,7 @@ constexpr CcInfo kCcInfo[kNumCtl] = {
   {23, false, true},   // Buffer
   {24, false, true},   // Glide Up     (momentary)
   {25, false, true},   // Glide Down   (momentary)
+  {27, false, true},   // Classic
 };
 constexpr int kMidiChannel = 0;  // channel 1
 constexpr int kResyncCc = 26;    // ask the other side to send every value

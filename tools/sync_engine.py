@@ -24,7 +24,7 @@ GEM = ROOT / 'RicocheT3K'
 ENGINE, CONTROLS, MIDI = GEM / 'R3kEngine.h', GEM / 'R3kControls.h', GEM / 'R3kMidiMap.h'
 ENUM = {'pitch': 'kPitch1', 'mix': 'kMix', 'pitch2': 'kPitch2', 'rise': 'kRise', 'curve': 'kCurve', 'fall': 'kFall',
         'step': 'kStep', 'glide': 'kGlideMode', 'tone': 'kTone', 'buffer': 'kBuffer', 'glide_up': 'kGlideUp',
-        'glide_down': 'kGlideDown'}
+        'glide_down': 'kGlideDown', 'classic': 'kClassic'}
 
 
 def git(*args):

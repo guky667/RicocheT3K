@@ -3,8 +3,9 @@
 // and draws into a Frame. The I2C side and the handoff to the audio thread live in render.cpp.
 //
 //   Start / Select   previous / next page      SHIFT: Pitch 1, Mix, Pitch 2
-//   Y / A            previous / next slot      TONE:  Tone, Buffer, Step size
-//   X / B            + / -, hold to repeat     GEM:   Source, Bypass, MIDI (X = resync)
+//   Y / A            previous / next slot      TONE:  Tone, Step size
+//   X / B            + / -, hold to repeat     ENGINE: Engine (NEW / OLD), Buffer (OLD only)
+//                                              GEM:   Source, Bypass, MIDI (X = resync)
 //
 // Control is one-way: Source PAD = the gamepad sets the sound and MIDI in is ignored;
 // Source MIDI = the Dwarf sets it and the gamepad only browses, bypasses and switches Source.
@@ -32,7 +33,7 @@ enum PadButton : uint32_t { kBtnStart = 1, kBtnSelect = 2, kBtnX = 4, kBtnY = 8,
 class Panel {
  public:
   enum Slot { kSlotSource = 100, kSlotBypass, kSlotMidi };
-  static constexpr int kPages = 3;
+  static constexpr int kPages = 4;
   static constexpr uint32_t kDimMs = 30000, kOffMs = 600000;
 
   struct Out {
@@ -42,10 +43,11 @@ class Panel {
 
   static int slot(int page, int i) {
     static const int kSlots[kPages][3] = {
-      {kPitch1, kMix, kPitch2}, {kTone, kBuffer, kStep}, {kSlotSource, kSlotBypass, kSlotMidi}};
+      {kPitch1, kMix, kPitch2}, {kTone, kStep, -1}, {kClassic, kBuffer, -1}, {kSlotSource, kSlotBypass, kSlotMidi}};
     return kSlots[page][i];
   }
-  static const char* pageName(int page) { return page == 0 ? "SHIFT" : page == 1 ? "TONE" : "GEM"; }
+  static const char* pageName(int page) { return page == 0 ? "SHIFT" : page == 1 ? "TONE" : page == 2 ? "ENGINE" : "GEM"; }
+  static int slots(int page) { return slot(page, 2) < 0 ? 2 : 3; }
   int page() const { return page_; }
   int sel() const { return sel_; }
 
@@ -57,8 +59,8 @@ class Panel {
     if (held) lastInput_ = ms;
     if (down & kBtnStart) { page_ = (page_ + kPages - 1) % kPages; sel_ = 0; }
     if (down & kBtnSelect) { page_ = (page_ + 1) % kPages; sel_ = 0; }
-    if (down & kBtnY) sel_ = (sel_ + 2) % 3;
-    if (down & kBtnA) sel_ = (sel_ + 1) % 3;
+    if (down & kBtnY) sel_ = (sel_ + slots(page_) - 1) % slots(page_);
+    if (down & kBtnA) sel_ = (sel_ + 1) % slots(page_);
     const int dir = (down & kBtnX) ? 1 : (down & kBtnB) ? -1 : 0;
     if (dir) {
       repeatDir_ = nudge(dir, 1, st, ms, out) ? dir : 0;
@@ -113,8 +115,8 @@ class Panel {
       x -= 4;
     }
     fb.fill(0, 10, 128, 1);
-    // three slots
-    for (int i = 0; i < 3; ++i) {
+    // two or three slots
+    for (int i = 0; i < slots(page_); ++i) {
       const int x0 = i * 43, cx = x0 + 21, id = slot(page_, i);
       const bool sel = i == sel_;
       if (sel) fb.fill(x0, 12, 42, 32);
@@ -146,6 +148,8 @@ class Panel {
       fb.fill(4, 61, 120, 1);
       for (float f : {1000.0f, 2000.0f, 5000.0f, 10000.0f, 20000.0f}) fb.fill(lx(f), 59, 1, 3);
       fb.fill(4, 55, std::max(1, lx(hz) - 4), 4);
+    } else if (page_ == 2) {
+      drawTextCentered(fb, 64, 52, st.val[kClassic] >= 0.5f ? "BUFFER SETS THE JUMPS" : "NO BUFFER NEEDED", 1);
     } else {
       drawTextCentered(fb, 64, 52, st.pad ? (st.linked ? "MIDI IN IGNORED" : "GAMEPAD IN CONTROL") : "DWARF IN CONTROL", 1);
     }
@@ -162,6 +166,7 @@ class Panel {
       case kTone: return "TONE";
       case kBuffer: return "BUFFER";
       case kStep: return "STEP";
+      case kClassic: return "ENGINE";
       case kSlotSource: return "SOURCE";
       case kSlotBypass: return "BYPASS";
       case kSlotMidi: return "MIDI";
@@ -186,7 +191,13 @@ class Panel {
         if (st.val[kTone] >= 19950.0f) std::snprintf(v.big, sizeof v.big, "FULL");
         else { std::snprintf(v.big, sizeof v.big, "%.1f", st.val[kTone] / 1000.0f); std::snprintf(v.unit, sizeof v.unit, "KHZ"); }
         break;
-      case kBuffer: std::snprintf(v.big, sizeof v.big, "%ld", std::lround(st.val[kBuffer])); std::snprintf(v.unit, sizeof v.unit, "MS"); break;
+      case kClassic:
+        std::snprintf(v.big, sizeof v.big, st.val[kClassic] >= 0.5f ? "OLD" : "NEW");
+        if (st.val[kClassic] >= 0.5f) std::snprintf(v.unit, sizeof v.unit, "CLASSIC");
+        break;
+      case kBuffer:
+        if (st.val[kClassic] < 0.5f) { std::snprintf(v.big, sizeof v.big, "-"); break; }  // only the classic engine has one
+        std::snprintf(v.big, sizeof v.big, "%ld", std::lround(st.val[kBuffer])); std::snprintf(v.unit, sizeof v.unit, "MS"); break;
       case kStep:
         std::snprintf(v.big, sizeof v.big, step ? "1" : "0");
         if (!step) std::snprintf(v.small, sizeof v.small, ".1");
@@ -225,8 +236,9 @@ class Panel {
       default: break;
     }
     if (!st.pad) { toast("DWARF HAS CONTROL", ms); return false; }
+    if (id == kBuffer && st.val[kClassic] < 0.5f) { toast("OLD ENGINE ONLY", ms); return false; }
     out.changed = true;
-    if (id == kStep) { st.val[kStep] = st.val[kStep] >= 0.5f ? 0.0f : 1.0f; return false; }
+    if (id == kStep || id == kClassic) { st.val[id] = st.val[id] >= 0.5f ? 0.0f : 1.0f; return false; }
     const CtlInfo& c = kCtlInfo[id];
     const float s = stepOf(id, st);
     const float base = (id == kPitch1 || id == kPitch2) && st.val[kStep] >= 0.5f ? std::round(st.val[id]) : st.val[id];

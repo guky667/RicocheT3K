@@ -17,7 +17,8 @@
 static int gFails = 0;
 #define CHECK(cond, ...) do { if (!(cond)) { if (gFails++ < 20) { std::printf("FAIL: " __VA_ARGS__); std::printf("\n"); } } } while (0)
 
-// The plugin's own quantisation of a control value (copied from its run(), ports 2..13).
+static int portOf(int id) { return kCc[id].port; }
+// The plugin's own quantisation of a control value (copied from its run(), ports 2..13 and 20).
 static r3k::PitchShift::Params pluginParams(const float* c) {
   r3k::PitchShift::Params p;
   p.st = std::floor(c[2] * 10.0f + 0.5f) * 0.1f;
@@ -30,11 +31,12 @@ static r3k::PitchShift::Params pluginParams(const float* c) {
   p.glideMode = c[9] >= 0.5f;
   bool u = c[12] >= 0.5f, d = c[13] >= 0.5f;
   p.glide = (u && !d) ? r3k::Glide::Up : (d && !u) ? r3k::Glide::Down : r3k::Glide::None;
+  p.classic = c[20] >= 0.5f;
   return p;
 }
 static bool same(const r3k::PitchShift::Params& a, const r3k::PitchShift::Params& b) {
   return a.st == b.st && a.st2 == b.st2 && a.rise == b.rise && a.fall == b.fall && a.tone == b.tone && a.mix == b.mix &&
-         a.curve == b.curve && a.step == b.step && a.glideMode == b.glideMode && a.glide == b.glide && a.win == b.win;
+         a.curve == b.curve && a.step == b.step && a.glideMode == b.glideMode && a.glide == b.glide && a.win == b.win && a.classic == b.classic;
 }
 
 // What the Dwarf plugin sends for one port value: (cc, value) pairs, MSB first.
@@ -55,7 +57,7 @@ static void testRoundTrip() {
   // The map itself must match the plugin's.
   for (int id = 0; id < r3k::kNumCtl; ++id) {
     const CcMap& m = kCc[id];
-    CHECK(m.port == id + 2 && m.cc == r3k::kCcInfo[id].cc && m.fine == r3k::kCcInfo[id].fine &&
+    CHECK(m.cc == r3k::kCcInfo[id].cc && m.fine == r3k::kCcInfo[id].fine &&
           m.lo == r3k::kCtlInfo[id].lo && m.hi == r3k::kCtlInfo[id].hi, "map differs for control %d", id);
   }
   CHECK(kResyncCc == r3k::kResyncCc, "resync CC differs");
@@ -68,11 +70,11 @@ static void testRoundTrip() {
       // Knob value as the Dwarf holds it: the grid value as a float literal would be.
       const double perUnit = step < 1.0f ? std::round(1.0 / double(step)) : 1.0;
       const float v = step < 1.0f ? float((double(c.lo) * perUnit + double(k)) / perUnit) : float(double(c.lo) + double(k) * step);
-      float ports[14];
-      for (int j = 0; j < r3k::kNumCtl; ++j) ports[j + 2] = r3k::kCtlInfo[j].def;
-      ports[id + 2] = v;
+      float ports[21] = {};
+      for (int j = 0; j < r3k::kNumCtl; ++j) ports[portOf(j)] = r3k::kCtlInfo[j].def;
+      ports[portOf(id)] = v;
       r3k::Controls ctl; r3k::CcReceiver rx;
-      std::vector<std::pair<int, int>> msgs; dwarfSend(id + 2, v, msgs);
+      std::vector<std::pair<int, int>> msgs; dwarfSend(portOf(id), v, msgs);
       // Twice: the first pair also teaches the receiver that this sender uses LSBs.
       deliver(msgs, rx, ctl); deliver(msgs, rx, ctl);
       CHECK(same(ctl.params(), pluginParams(ports)), "%s = %.4f: Gem param differs (got %.4f)", c.name, v, ctl.get(id));
@@ -107,7 +109,7 @@ static void testReceiver() {
   std::printf("MIDI receiver + resync request: done\n");
 }
 
-static void testAudio() {
+static void testAudio(const char* name, float classic, double flipAt) {  // flipAt: seconds, the engine switch flips there and 1 s later
   const double sr = 48000.0; const int bs = 16;
   const int N = int(sr * 14);
   // Plucked notes with a noise floor.
@@ -125,7 +127,7 @@ static void testAudio() {
 
   // Knob moves (port, value) at times in seconds: shifts, mix, glide mode with footswitches, tone, buffer.
   struct Ev { double t; int port; float v; };
-  const Ev evs[] = {
+  const Ev evs[] = {  // in time order
     {0.0, 2, -4.0f}, {1.0, 3, 50.0f}, {1.0, 4, 12.0f}, {2.0, 8, 0.0f}, {2.0, 2, -2.7f}, {3.0, 10, 2500.0f},
     {3.5, 11, 4.0f}, {4.0, 9, 1.0f}, {4.0, 2, 0.0f}, {4.0, 4, 7.0f}, {4.0, 3, 100.0f}, {4.5, 12, 1.0f},
     {5.5, 12, 0.0f}, {6.0, 6, -25.0f}, {6.0, 5, 300.0f}, {6.2, 13, 1.0f}, {7.0, 13, 0.0f}, {7.1, 7, 40.0f},
@@ -136,18 +138,20 @@ static void testAudio() {
   const int nEv = int(sizeof evs / sizeof evs[0]);
 
   // Dwarf: the LV2 plugin.
-  float ctl[17] = {}; for (int j = 0; j < r3k::kNumCtl; ++j) ctl[j + 2] = r3k::kCtlInfo[j].def;
+  float ctl[21] = {}; for (int j = 0; j < r3k::kNumCtl; ++j) ctl[portOf(j)] = r3k::kCtlInfo[j].def;
+  ctl[20] = classic;
   const LV2_Descriptor* D = lv2_descriptor(0);
   LV2_Handle h = D->instantiate(D, sr, "", nullptr);
   float in[bs], out[bs];
   D->connect_port(h, 0, in); D->connect_port(h, 1, out);
   for (int p = 2; p <= 14; ++p) D->connect_port(h, uint32_t(p), &ctl[p]);
+  D->connect_port(h, 20, &ctl[20]);
   D->activate(h);
   // Gem: CCs from the plugin's encoder -> receiver -> controls -> engine.
   r3k::PitchShift gem; gem.prepare(sr);
   r3k::Controls gctl; r3k::CcReceiver rx;
   // Boot resync: the Dwarf dumps every value.
-  { std::vector<std::pair<int, int>> m; for (int p = 2; p <= 13; ++p) dwarfSend(p, ctl[p], m); deliver(m, rx, gctl); }
+  { std::vector<std::pair<int, int>> m; for (int j = 0; j < r3k::kNumCtl; ++j) dwarfSend(portOf(j), ctl[portOf(j)], m); deliver(m, rx, gctl); }
 
   std::vector<float> buf(static_cast<size_t>(bs));
   int e = 0; long diff = 0; double maxd = 0, rms = 0;
@@ -157,6 +161,8 @@ static void testAudio() {
       std::vector<std::pair<int, int>> m; dwarfSend(evs[e].port, evs[e].v, m); deliver(m, rx, gctl);
       ++e;
     }
+    const float eng = flipAt > 0 && b >= flipAt * sr && b < (flipAt + 1.0) * sr ? 1.0f - classic : classic;
+    if (eng != ctl[20]) { ctl[20] = eng; std::vector<std::pair<int, int>> m; dwarfSend(20, eng, m); deliver(m, rx, gctl); }
     for (int i = 0; i < bs; ++i) { in[i] = x[size_t(b + i)]; buf[size_t(i)] = in[i]; }
     D->run(h, bs);
     gem.setParams(gctl.params());
@@ -170,14 +176,16 @@ static void testAudio() {
   D->cleanup(h);
   CHECK(e == nEv, "only %d of %d events played", e, nEv);
   CHECK(rms > 1.0, "output is silent");
-  CHECK(diff == 0, "Gem output differs from the plugin in %ld samples (max %.3g)", diff, maxd);
-  std::printf("Audio, 16-frame blocks, %d knob/footswitch moves: %s\n", nEv, diff == 0 ? "bit-identical" : "DIFFERENT");
+  CHECK(diff == 0, "%s: Gem output differs from the plugin in %ld samples (max %.3g)", name, diff, maxd);
+  std::printf("Audio, %s engine, 16-frame blocks, %d knob/footswitch moves: %s\n", name, nEv, diff == 0 ? "bit-identical" : "DIFFERENT");
 }
 
 int main() {
   testRoundTrip();
   testReceiver();
-  testAudio();
+  testAudio("new", 0.0f, -1);
+  testAudio("classic", 1.0f, -1);
+  testAudio("switching", 0.0f, 1.3003);
   if (gFails) { std::printf("%d check(s) failed\n", gFails); return 1; }
   std::printf("all Bela port checks passed\n");
   return 0;
