@@ -18,7 +18,7 @@ static int fails = 0;
 struct Ev { int cc, val; };
 struct Rig {
   const LV2_Descriptor* D = lv2_descriptor(0); LV2_Handle h;
-  float in[64] = {}, out[64] = {}, ctl[15] = {};
+  float in[64] = {}, out[64] = {}, ctl[21] = {};
   alignas(8) uint8_t midiIn[256] = {}; alignas(8) uint8_t midiOut[4096] = {};
   uint32_t uMidi, uSeq;
   Rig() {
@@ -31,7 +31,7 @@ struct Rig {
     ctl[10] = 4000; ctl[11] = 24; ctl[12] = 0; ctl[13] = 0; ctl[14] = 0;
     D->connect_port(h, 0, in); D->connect_port(h, 1, out);
     for (int p = 2; p <= 14; ++p) D->connect_port(h, uint32_t(p), &ctl[p]);
-    D->connect_port(h, 15, midiIn); D->connect_port(h, 16, midiOut);
+    D->connect_port(h, 20, &ctl[20]); D->connect_port(h, 15, midiIn); D->connect_port(h, 16, midiOut);
     D->activate(h);
     clearIn();
   }
@@ -71,9 +71,10 @@ static int fine(const std::vector<Ev>& e, int cc) { int a = find(e, cc), b = fin
 int main() {
   Rig r;
   auto e = r.block();
-  CHECK(e.size() == 17, "dump on load: expected 17 messages (12 controls, 5 of them 14-bit), got %zu", e.size());
+  CHECK(e.size() == 18, "dump on load: expected 18 messages (13 controls, 5 of them 14-bit), got %zu", e.size());
   CHECK(fine(e, 14) == 8192, "Pitch 1 = 0 st should be 8192 (centre of 14-bit), got %d", fine(e, 14));
   CHECK(find(e, 20) == 127 && find(e, 21) == 0, "STEP on / GLIDE off");
+  CHECK(find(e, 27) == 0, "Classic engine off");
   CHECK(fine(e, 22) == int(std::lround(3000.0 / 19000.0 * 16383)), "Tone 4000 Hz");
   CHECK(find(e, 23) == int(std::lround((24.0 - 12.0) / 36.0 * 127)), "Buffer 24 ms");
   CHECK(r.block().empty(), "no messages when nothing changes");
@@ -92,8 +93,11 @@ int main() {
   CHECK(find(e, 24) == 0, "Glide Up release is sent at once");
 
   r.sendCc(26, 127); e = r.block();
-  CHECK(e.size() == 17, "resync request (CC 26) sends every control, got %zu", e.size());
-  r.sendCc(27, 127); CHECK(r.block().empty(), "other CCs are ignored");
+  CHECK(e.size() == 18, "resync request (CC 26) sends every control, got %zu", e.size());
+  r.ctl[20] = 1.0f; e = r.block();
+  CHECK(e.size() == 1 && find(e, 27) == 127, "the engine switch is sent at once");
+  r.ctl[20] = 0.0f; r.block();
+  r.sendCc(28, 127); CHECK(r.block().empty(), "other CCs are ignored");
 
   // Remote: the output equals the input, with the shifter skipped.
   r.ctl[2] = -12.0f; r.ctl[14] = 1.0f; r.blocks(40);

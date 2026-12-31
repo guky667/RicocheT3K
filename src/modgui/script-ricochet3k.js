@@ -2,7 +2,7 @@ function (event, funcs) {
   var root = event && event.icon ? (event.icon[0] || event.icon) : null;
   if (!root) return;
   var state = root.__r3k || (root.__r3k = {
-    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0, remote: 0 },
+    st: { step: 1, glide: 0, glide_up: 0, glide_down: 0, remote: 0, classic: 0 },
     lt: 0,
     held: null,
     bound: false,
@@ -51,7 +51,11 @@ function (event, funcs) {
     var togRemote = qa('[mod-port-symbol="remote"]');
     setClass(togRemote, 'on', !!st.remote);
     setClass(togRemote, 'off', !st.remote);
+    var togClassic = qa('[mod-port-symbol="classic"]');
+    setClass(togClassic, 'on', !!st.classic);
+    setClass(togClassic, 'off', !st.classic);
     var ui = qa('.r3k-ui');
+    setClass(ui, 'r3k-new', !st.classic);  // the new engine doesn't use Buffer: dim it
     setClass(ui, 'r3k-gl-off', !st.glide);
     setClass(ui, 'r3k-gl-on', !!st.glide);
     togStep.concat(togGlide).forEach(function (t) {

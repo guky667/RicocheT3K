@@ -1,10 +1,10 @@
-# How RicocheT3K 4.5 works inside
+# How RicocheT3K 4.7 works inside
 
-Version 4.2 · December 2026
+December 2026
 
 ## Big picture
 
-RicocheT3K 4.2 is a delay-line pitch shifter with two voices. Both voices read the same input history, the Tone crossover runs once on their blend, and a voice that isn't needed is not run at all.
+RicocheT3K is a delay-line pitch shifter with two voices. Both voices read the same input history, the Tone crossover runs once on their blend, and a voice that isn't needed is not run at all.
 
 ![RicocheT3K 4.2 signal flow: 2 voices, 1 crossover](internals-flow.svg)
 
@@ -24,7 +24,9 @@ Every input sample goes through three shared stages before either voice touches 
 
 The detector runs once per sample for both voices together. Whichever voice uses the attack first resets it.
 
-## One voice in depth
+**Two engines.** Since 4.7 a voice can play with one of two engines: the new one (the default) or Classic, picked by port 20. The front end, Mix, the glide envelope, Tone and the outputs are shared. "One voice in depth" describes Classic, and "The new engine" what differs.
+
+## One voice in depth (Classic)
 
 A voice is a pair of read heads moving through the ring at the pitch ratio, 2^(semitones / 12). Down-shifting reads slower than the input arrives, so the delay grows. Up-shifting reads faster, so the delay shrinks. Before the delay runs out of room, the voice jumps the head to a better-matching spot and crossfades. That jump is the splice.
 
@@ -36,6 +38,18 @@ A voice is a pair of read heads moving through the ring at the pitch ratio, 2^(s
 6. **Pick attack.** When the onset detector fires and the voice is not gliding, the voice does an urgent splice. It runs a tiny search over a 4 ms span just past the newest audio, then does a 2 ms crossfade. The attack is read fresh, so it stays sharp and close in time.
 
 Up-shifts get extra care because the head races toward the newest audio. The crossfade length is capped so the head cannot overtake the input during the fade, and if the search runs late it is finished early with a bounded budget of at most 16 coarse checks plus one refine. A search is also cancelled if the pitch moves too far while it runs: more than 0.1 in ratio, or enough to drift 20 samples over its lead.
+
+## The new engine
+
+`struct Head` in `src/engine.cpp`. Same idea (a read head at another speed, jumps, crossfades), different answers to when and where to jump. Buffer isn't used.
+
+- **When.** Going down, it looks for a jump as soon as there's room for one and takes it at once, so the delay stays near one cycle of the note. If nothing fits (noise, dense chords), it keeps trying as the room grows by 10%, and 40 ms is the hard limit. Going up, it has to wait for the delay to run out, and jumps back by one cycle. While a note rings it does so 2.5 ms early (up to a rate of 2.5), which leaves room for the fade and for the next pick.
+- **Where.** The *shortest* whole cycle that matches, not the longest jump. The 12 ms before the head are compared with the 12 ms before each candidate: first on the 12 kHz ring, then every sample around a peak of 0.75 or better. The first with a match of 0.90 wins, and a parabola through the top three gives the fraction of a sample. At most 4 fine checks per search; a search that *must* end takes the best peak it saw.
+- **A fixed budget.** Search work is counted in multiplies, 400 per sample, shared by both voices, which take turns at going first. A jump that has to happen is prepared up to 10 ms ahead. So a block's peak is about 27,000 multiplies per 64 frames whatever is playing (Classic: 8,000 to 90,000).
+- **Pick attack.** Same detector. The head goes to the most similar spot within 4 ms of the freshest one, with a 2 ms fade that can cut into a running fade.
+- **Fades.** 2 ms for 60 ms after a pick, then 30 ms (up to 60 ms as the match falls from 0.95 to 0.60), never longer than it takes to drift back half the jump. Long fades hide jumps that don't fit every string of a chord.
+- **Glides.** A jump is a whole number of cycles of your *input*, so a found jump stays good while the pitch moves. It's dropped only when the direction turns or the jump became too short.
+- **Switching.** The other engine takes over at the same read position once no fade is running (`swapEngine`), so there's no click and the two never run together.
 
 ## Two voices and Mix
 
@@ -129,13 +143,14 @@ Control values are read once per audio block, rounded to the steps below, and pa
 | 9 | glide | toggle | Active or Glide voice roles (table above) |
 | 10 | tone | 1000 to 20000 Hz, 100 | Crossover frequency; off at 19950 Hz and up |
 | 11 | buffer | 12 to 48 ms in 1 ms steps, default 23 | Maximum delay, so how often splices happen and how long the search window can be |
+| 20 | classic | toggle, default off | Which engine the voices play with |
 | 12, 13 | glide\_up, glide\_down | momentary | Drive the glide toward 1; both held at once glides back |
 
 Port 0 is the audio in, port 1 Out L (Pitch 1), port 17 Out R (Pitch 2). Ports 14 to 16 are Remote, MIDI In and MIDI Out.
 
 Ports 18 and 19 are outputs for the face's readouts. Each splice (step 5 above, both voices) bumps a counter and adds its NCC; about every 0.5 s `run()` turns the counts since the last update into **splices per second** (port 18) and the **average match** in % (port 19). That is two adds per splice and one division per half second, and nothing reads them back, so the sound can't change.
 
-Ranges, defaults, steps and CCs of ports 2 to 13 live in one table, [`src/controls.py`](../src/controls.py). `tools/build.py` writes it into the TTL and the engine's MIDI map.
+Ranges, defaults, steps and CCs of ports 2 to 13 and 20 live in one table, [`src/controls.py`](../src/controls.py). `tools/build.py` writes it into the TTL and the engine's MIDI map.
 
 ## How we know it sounds the same
 
@@ -146,6 +161,6 @@ Every engine change since 2.27 has been checked against the previous version spl
 - **The result for 4.2.** In Active mode, and in Glide at Mix 100%, the logs match 2.28 in all 40 cases (4,544 splices). The audio differs only by float rounding, at or below −143 dB. Glide at Mix 0% is bit-identical to plain Pitch 1.
 - **On the Dwarf's compiler.** The same test runs on aarch64 under qemu with the MOD builder's flags, including -ffast-math, and gives the same logs.
 
-- **In the repo (since 4.2).** The test kit lives in [`tests/`](../tests/README.md), and GitHub runs it on every pull request. It compares each PR against `main` on 56 cases: the 40 above, plus 16 two-voice cases (Mix blends and sweeps, harmony bends, mode flips, P1/P2 jumps). Every case runs at 64, 128 and 256-frame blocks, the three sizes the Dwarf offers, on x86 and on aarch64.
+- **In the repo (since 4.2).** The test kit lives in [`tests/`](../tests/README.md), and GitHub runs it on every pull request. It compares each PR's Classic engine against `main` (add `--new` for the new engine) on 56 cases: the 40 above, plus 16 two-voice cases (Mix blends and sweeps, harmony bends, mode flips, P1/P2 jumps). Every case runs at 64, 128 and 256-frame blocks, the three sizes the Dwarf offers, on x86 and on aarch64.
 
 One lesson from 4.0: the only mismatch ever found was in the test driver. Under -ffast-math it rounded 4.6667 s into the wrong audio block. The fix was to time knob changes from the middle of a block.

@@ -37,7 +37,7 @@ sessions learned the hard way. Read it before changing anything, then read
 | Path | What it is |
 | --- | --- |
 | `src/engine.cpp` | The whole DSP plus the LV2 glue (no DPF classes; DPF is only fetched for its LV2 headers) |
-| `src/controls.py` | **The control table**: range, default, step, CC and manual text of ports 2-13 |
+| `src/controls.py` | **The control table**: range, default, step, CC and manual text of ports 2-13 and 20 |
 | `src/lv2/*.ttl` | Plugin, presets, manifest and modgui TTL |
 | `src/modgui/` | Pedal face: HTML, CSS, JS, SVG knob sprite, footswitch PNG, screenshot, thumbnail |
 | `src/manual/manual.tmpl.html` | Manual template, printed to `docs/RicocheT3K-manual.pdf` |
@@ -55,7 +55,7 @@ python3 tools/manual.py                 # only if manual, presets, control table
 python3 tools/build.py                  # always: refreshes generated files, writes ricochet3k.mk
 python3 tools/build.py --check          # what CI runs
 python3 tests/check_recipe.py
-tests/run.sh origin/main                # null test: add --arm for aarch64 under qemu, --stereo for the L+R check
+tests/run.sh origin/main                # null test (Classic): add --new, --arm for aarch64 under qemu, --stereo for the L+R check
 tests/midi_test.sh
 ```
 
@@ -105,6 +105,11 @@ runs all of it on every PR and uploads a `preview` artifact with the rendered fa
   is correct down to 1-sample blocks; the Gem runs it at 16.
 
 ## Engine notes (read docs/INTERNALS.md first)
+
+- **Two engines since 4.7**, picked by port 20 `classic`: the new one (default, `struct Head`) and
+  Classic (`tickVoice` and its search). Classic is frozen: `tests/run.sh` compares it bit for bit.
+  `tests/run.sh --new` does the same for the new engine when both sides have it. The notes on the
+  splice search and the onset fade below describe Classic.
 
 - It is a delay-line (TD-PSOLA-style) shifter. Each voice reads a shared 48 kHz ring at the
   pitch ratio and splices when the delay nears its limits (2 ms to Buffer).

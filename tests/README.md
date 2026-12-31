@@ -28,10 +28,10 @@ Builds the engine from `ricochet3k.mk` and checks the MIDI side: the full dump o
 ## Null test
 
 ```
-tests/run.sh [REF] [--arm]
+tests/run.sh [REF] [--arm] [--stereo] [--new]
 ```
 
-Builds the engine from `ricochet3k.mk` in the working tree and from the recipe at `REF` (default `origin/main`). Both builds run every case in `cases.txt` at 64, 128 and 256-frame blocks and log every splice. A case passes when both builds make the same splices and the outputs match to below -100 dB. `--arm` repeats this for aarch64, using the MOD builder's flags under qemu. `--stereo` (no REF) instead compares the mono output with the stereo L + R of the same recipe, and checks that Mix 0 leaves Out R silent and Mix 100 leaves Out L silent.
+Builds the engine from `ricochet3k.mk` in the working tree and from the recipe at `REF` (default `origin/main`). Both builds run every case in `cases.txt` at 64, 128 and 256-frame blocks and log every splice. A case passes when both builds make the same splices and the outputs match to below -100 dB. `--arm` repeats this for aarch64, using the MOD builder's flags under qemu. `--stereo` (no REF) instead compares the mono output with the stereo L + R of the same recipe, and checks that Mix 0 leaves Out R silent and Mix 100 leaves Out L silent. The Classic engine is tested by default; `--new` tests the new one instead (REF must be 4.7 or later).
 
 - **When it should pass:** performance work, refactors and anything else meant to leave the sound alone.
 - **When a failure is expected:** a change that is meant to change the sound. The list of differing cases then shows which modes the change touched. Check that it matches what you meant to change.

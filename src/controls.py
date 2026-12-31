@@ -1,4 +1,4 @@
-"""The control table: the one place where RicocheT3K's controls (ports 2..13) are defined.
+"""The control table: the one place where RicocheT3K's controls (ports 2..13 and 20) are defined.
 
 tools/build.py turns it into:
   - the control ports in src/lv2/ricochet3k.ttl
@@ -63,4 +63,9 @@ C = [
     dict(port=13, sym='glide_down', name='Glide Down', short='Glide Down', label='Glide Down', group='glide',
          lo=0, hi=1, default=0, grid=0.0, kind='momentary', cc=25, fine=False, instant=True,
          steps=None, unit=None, comment=None, range='footswitch'),
+    # Ports 14..19 (Remote, MIDI, Out R, readouts) are written by hand in the TTL
+    dict(port=20, sym='classic', name='Classic Engine', short='Classic', label='Classic', group='settings',
+         lo=0, hi=1, default=0, grid=0.0, kind='toggle', cc=27, fine=False, instant=True,
+         steps=None, unit=None, range='toggle (header)',
+         comment='Off: the new engine. On: the engine of versions up to 4.6, which uses Buffer.'),
 ]
