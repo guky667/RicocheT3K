@@ -3,6 +3,7 @@
 // Usage: driver sr p1 mix p2 rise curve fall step glide tone buffer pattern signal out.raw splices.log
 // buffer is in ms. -DBUF_MS=0 builds against a recipe older than 4.4, whose Buffer port is an index
 // (0..10 = 20..60 ms in 4 ms steps): ms values are converted, so keep them on that grid.
+// -DCLASSIC=0 runs the new engine (4.7+) instead of the classic one.
 // -DSTEREO=1 also connects the right output (4.4+): out.raw gets L+R, out.raw.lr interleaved L/R.
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +20,9 @@ static FILE* g_log = nullptr;
 #endif
 #ifndef STEREO
 #define STEREO 0
+#endif
+#ifndef CLASSIC
+#define CLASSIC 1
 #endif
 static float bufPort(double ms) { return BUF_MS ? float(ms) : float(std::lround((ms - 20.0) / 4.0)); }
 
@@ -38,6 +42,8 @@ int main(int argc, char** argv) {
   D->connect_port(h, 0, in); D->connect_port(h, 1, out);
   if (STEREO) D->connect_port(h, 17, outR);
   for (int p = 2; p < 14; ++p) D->connect_port(h, p, &ctl[p]);
+  float classic = CLASSIC;
+  D->connect_port(h, 20, &classic);  // ignored by versions before 4.7
   if (D->activate) D->activate(h);
 
   // 12 s of input: 19 Karplus-Strong plucks (chords on every third note with signal 1),

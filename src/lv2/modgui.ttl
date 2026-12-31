@@ -22,5 +22,6 @@
                 [ lv2:index 8 ; lv2:symbol "tone" ; lv2:name "Tone" ] ,
                 [ lv2:index 9 ; lv2:symbol "buffer" ; lv2:name "Buffer" ] ,
                 [ lv2:index 10 ; lv2:symbol "glide_up" ; lv2:name "Glide Up" ] ,
-                [ lv2:index 11 ; lv2:symbol "glide_down" ; lv2:name "Glide Down" ] ;
+                [ lv2:index 11 ; lv2:symbol "glide_down" ; lv2:name "Glide Down" ] ,
+                [ lv2:index 12 ; lv2:symbol "classic" ; lv2:name "Classic Engine" ] ;
   ] .

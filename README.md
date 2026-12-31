@@ -1,6 +1,6 @@
 # RicocheT3K
 
-**Latest build can be installed from https://builder.mod.audio/install/z9eqd138**
+**Latest build can be installed from https://builder.mod.audio/install/je1urk_h**
 
 A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on separate outputs), with two blendable pitches, STEP/FLOAT tuning and momentary glide footswitches. It covers drop tunings, octaves and harmonies, and also whammy bends, dive bombs and risers with a shapeable glide curve.
 
@@ -12,11 +12,12 @@ A low-latency pitch shifter for MOD devices (mono in, Pitch 1 and Pitch 2 on sep
 - **Two modes:** always-on shifting (ACTIVE), or shifted by Pitch 1 with footswitch glides to ±Pitch 2 (GLIDE), where Mix sets how much of the bend you hear
 - **Glide curve:** shape the bend from slow-start to fast-start, with a live curve display on the pedal
 - **Tone crossover:** keeps pick attack and string sheen natural by leaving the top end unshifted
+- **Two engines:** the new one is tight on low notes, clean on chords and needs no Buffer setting. **Classic** brings back the engine of versions up to 4.6
 - **Light on CPU:** native LV2 (time-domain TD-PSOLA shifter). A pitch at 0 st or faded out by Mix costs nothing, and the curve display is drawn in the browser, not on the unit
 - **MIDI out:** every control goes out as a CC (14-bit for the fine ones) whenever it changes, and a **Remote** switch turns the pedal into a pure controller for another RicocheT3K
 - **Six factory presets** and a PDF manual built in
 
-Version **4.6**. Builds for the MOD Dwarf, Duo and Duo X.
+Version **4.7**. Builds for the MOD Dwarf, Duo and Duo X.
 
 ## Other devices
 
@@ -40,7 +41,7 @@ This branch is the home of the MOD Dwarf plugin. Each other device has its own b
 
 ## Install
 
-The quickest way: open the [latest build](https://builder.mod.audio/install/z9eqd138) and install it on your device. To build it yourself:
+The quickest way: open the [latest build](https://builder.mod.audio/install/je1urk_h) and install it on your device. To build it yourself:
 
 1. Download [`ricochet3k.mk`](ricochet3k.mk).
 2. Open MOD's online builder at [builder.mod.audio](https://builder.mod.audio), upload the file and build it for your unit.
@@ -62,9 +63,10 @@ After updating to a newer version, remove the plugin from your pedalboard and ad
 | **Settings** | Step / Float | toggle | STEP rounds both pitches to whole semitones (glides hop). FLOAT allows 0.1 st steps and smooth slides |
 | | Active / Glide | toggle | ACTIVE (top) is always shifted, blended by Mix. GLIDE (bottom) is shifted by Pitch 1 and glides while Up or Down is held |
 | | Tone | 1–20 kHz | Crossover: below it is shifted, above it is your original signal. Turn it fully up to shift everything |
-| | Buffer | 12–48 ms, 1 ms steps (default 23) | Shifter window. Shorter is tighter, longer is smoother on low notes |
+| | Classic | toggle (header) | Off: the new engine. On: the engine of versions up to 4.6, unchanged |
+| | Buffer | 12–48 ms, 1 ms steps (default 23) | Classic engine only (dimmed otherwise). Shifter window. Shorter is tighter, longer is smoother on low notes |
 
-The curve window's top line shows two readouts: **splices per second** and the average splice **match** (100% = identical waveforms). They help you pick a Buffer and don't change the sound.
+The curve window's top line shows two readouts: **splices per second** and the average splice **match** (100% = identical waveforms). They help you pick a Buffer for Classic and don't change the sound.
 
 The manual explains each control in detail, along with the glide curve shapes and tips for the Dwarf.
 
@@ -106,6 +108,13 @@ Try it in your browser: **https://guky667.github.io/RicocheT3K/**
 Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, compare it with a linear glide, and play a test tone that follows the same shape. The page lives on the [`website`](https://github.com/guky667/RicocheT3K/tree/website) branch.
 
 ## Changelog
+
+**4.7**
+- New shifting engine, on by default. It jumps by one cycle of the note as soon as one fits, so low tunings feel tighter and pick attacks snappier, and power chords come out clean. Full chords are usually cleaner too. It needs no Buffer setting, so Buffer is dimmed.
+- **CLASSIC** switch in the header: brings back the engine of 4.6, with Buffer. **Saved pedalboards load with the new engine**, so turn CLASSIC on if you want one to sound as before. You can switch while playing, without clicks.
+- CPU: the new engine does a fixed amount of work per sample. With two pitches its busiest block is about half to a third of what Classic needs; with one small shift down it can be higher than Classic's.
+- New port at the end (classic) and a new MIDI CC (27) for it, so existing pedalboards keep their other settings. Presets don't touch it.
+- Sound check: with CLASSIC on, the audio matches 4.6 bit for bit in all 56 test cases (x86 and ARM). The new engine sounds different on purpose.
 
 **4.6**
 - Performance view: the pedal face there now works like the one on the pedalboard. The Glide Up/Down footswitches respond, and the Pitch labels, curve window, Splices/Match readouts and the STEP/GLIDE labels show up. mod-ui gives that view its own copy of the face, and the plugin's script now updates both.
@@ -193,13 +202,13 @@ Drag Curve, Rise, Fall and Pitch to see how a glide travels between pitches, com
 **2.16–2.17**
 - Glide curve window on the pedal face.
 
-The shifting engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, and 4.x added the second pitch around the same engine.
+The Classic engine's sound is unchanged since 2.15. Version 2.27 made it faster without changing its output, 4.x added the second pitch around it, and 4.7 put a new engine next to it.
 
 ## Credits
 
 Made by **guky667**, with **Gemini** and **Claude**.
 
-- **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude.
+- **Pitch-shifter engine:** a direct port of the pitch shifter in the [TONE3000 plugin](https://github.com/tone-3000/tone3000-plugin) (MIT, © 2026 TONE3000), optimised by Claude. This is the Classic engine; the new engine keeps its pick detector and its match-based crossfade.
 - **Glide:** inspired by the DigiTech Ricochet. Ricochet + TONE3000 = **RicocheT3K**.
 - **Dual shifter:** the two pitches blended by Mix were inspired by the Valeton GP-50's shifter.
 

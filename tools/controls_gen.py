@@ -34,9 +34,10 @@ def _cc_name(c):
     return {'glide': 'GLIDE mode'}.get(c['sym'], c['short'])
 
 
-# ---- src/lv2/ricochet3k.ttl: the control port blocks (ports 2..13) ----
+# ---- src/lv2/ricochet3k.ttl: the control port blocks ----
 def ttl_ports():
-    blocks = []
+    """{port: block text}"""
+    blocks = {}
     for c in C:
         lines = ['    a lv2:InputPort , lv2:ControlPort ; lv2:index %d ; lv2:symbol "%s" ; '
                  'pg:group <urn:guky667:ricochet3k#g_%s> ; lv2:name "%s" ;' % (c['port'], c['sym'], c['group'], c['name'])]
@@ -59,16 +60,15 @@ def ttl_ports():
         elif c['unit']:
             lines[-1] += ' ;'
             lines.append('    ' + UNIT_LONG[c['unit']])
-        blocks.append('\n'.join(lines))
-    return '\n  ] , [\n'.join(blocks)
+        blocks[c['port']] = '\n'.join(lines)
+    return blocks
 
 
-def _ttl_region(text):
-    first, last = C[0]['port'], C[-1]['port']
-    a = text.index('    a lv2:InputPort , lv2:ControlPort ; lv2:index %d ;' % first)
-    b = text.index('lv2:index %d ;' % (last + 1))
-    b = text.rindex('\n  ] , [', a, b)
-    return a, b
+def _ttl_swap(text):
+    for port, block in ttl_ports().items():
+        a = text.index('    a lv2:InputPort , lv2:ControlPort ; lv2:index %d ;' % port)
+        text = text[:a] + block + text[text.index('\n  ] ', a):]
+    return text
 
 
 # ---- src/engine.cpp: kCc ----
@@ -121,9 +121,7 @@ def regen():
     """{path: new text} for every source file that carries a copy of the table."""
     out = {}
     p = ROOT / 'src' / 'lv2' / 'ricochet3k.ttl'
-    t = p.read_text()
-    a, b = _ttl_region(t)
-    out[p] = t[:a] + ttl_ports() + t[b:]
+    out[p] = _ttl_swap(p.read_text())
 
     p = ROOT / 'src' / 'engine.cpp'
     out[p] = _swap(p.read_text(), r'^constexpr int kNumCc = ', engine_cc(), p)
