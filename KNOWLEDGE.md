@@ -18,9 +18,11 @@ their owner. Modifying your pedal's firmware is at your own risk.
 | R1.1.0b (test2) | Effect moved to the PRE block, -12..+12, two entries: full splice search and a lighter "Lite" search | Stress-tested, "10/10". A rare xrun tick on clean tones only, inaudible on high gain |
 | R1.1.0c (solo1) | Pedal does only RicocheT3K: one voice + Dry, own screen and buttons, everything else stripped | No xrun tick. Kept as a fallback |
 | R1.1.0d (solo2) | Two voices + Mix + Glide, as close to the Dwarf plugin as the pedal allows; no Dry control | Owner: "absolutely glorious", every mode works |
-| **R1.1.0f (solo4)** | -24..+24 st, Tone up to 20 kHz (off), Gain, a new screen with animals and a power-on animation | On the owner's pedal now |
+| R1.1.0f (solo4) | -24..+24 st, Tone up to 20 kHz (off), Gain, a new screen with animals and a power-on animation | Loved, but +24 warbled at the default Buffer |
+| R1.1.0g (solo5) | Search work spread over more blocks; the shifter stops completely in bypass | +24 "pristine". Kept as the fallback |
+| **R1.1.0h (solo6)** | A new engine, no Buffer, and a Quiet switch | On the owner's pedal now: "titanic success", crisper and snappier, most of all on low shifts |
 
-The manual for R1.1.0f is in [README.md](README.md), and its screen can be [tried in a browser](https://guky667.github.io/RicocheT3K/gp50/).
+The manual for R1.1.0h is in [README.md](README.md), and its screen can be [tried in a browser](https://guky667.github.io/RicocheT3K/gp50/).
 
 ## The platform
 
@@ -31,10 +33,48 @@ The manual for R1.1.0f is in [README.md](README.md), and its screen can be [trie
   works with V1.1.0 only, and a Valeton update would most likely remove added effects.
 - **Never flash a GP-5 image on a GP-50.**
 
-## Porting the engine
+## The new engine (R1.1.0h)
 
-- The shifter is the RicocheT3K engine (`src/engine.cpp` on `main`) rewritten in C for the M4F at
-  44.1 kHz. It keeps the same constants in time units: 2 ms guard, 25 ms correlation window, a
+The shifter was rebuilt from first principles, one step at a time, first as a test plugin on the MOD
+Dwarf and then on the pedal. The basic idea is unchanged: read the last few milliseconds at another
+speed, and jump by whole cycles of the sound to stay close to now. What changed is when and how far
+it jumps.
+
+- **The shortest jump that works.** The old engine let the delay grow to the Buffer setting and then
+  looked for the best jump. This one jumps by a single cycle as soon as one fits. When the shift goes
+  up, it jumps just before it runs out of sound. The delay follows the note, so Buffer has nothing
+  left to do. A 40 ms limit catches sounds with no clear cycle.
+- **A fixed amount of search work.** Finding a jump means comparing 12 ms of sound with itself at
+  many distances. Both voices share one budget per sample, and a search starts up to 10 ms before its
+  result is needed. The work can't pile up in one block.
+- **Picks go first.** A new pick makes both voices jump to within 4 ms of the freshest usable sound,
+  with a 2 ms fade.
+- **Fades by situation.** 2 ms for 60 ms after a pick, then 30 to 60 ms while the note rings. The
+  level is corrected for how alike the two spots are.
+- **What it costs.** Low notes sit a little further behind while they ring, though not at the pick.
+  Notes at +12 and above can settle about 1 ms later than before, and some held chords at small
+  shifts ripple slightly more. Big upward shifts of full chords stay the weak spot.
+
+Load on the pedal, in thousands of cycles per block (emulated, average / peak on a steady low A). The
+sound starts to warble above about 146:
+
+| Pitches | R1.1.0g, Buffer 23 | R1.1.0h |
+| --- | --- | --- |
+| -4 | 43 / 71 | 51 / 86 |
+| +24 | 100 / 117 | 54 / 72 |
+| -4 and +24 | 121 / 153 | 82 / 112 |
+
+The worst of the 15 pairs we tried peaked at 125 (-12 and +12 on a low E). Giving the same engine
+unlimited search time made practically no difference in simulation. The one visible exception was
+-12 and +12 on low strings, where a few jumps around the pick are less exact.
+
+**Quiet** stops everything optional: animations, regular checks, and any redraw nobody asked for.
+Whether that lowers audible noise is unknown.
+
+## Porting the first engine (R1.1.0a to R1.1.0g)
+
+- The shifter was the RicocheT3K engine (`src/engine.cpp` on `main`) rewritten in C for the M4F at
+  44.1 kHz. It kept the same constants in time units: 2 ms guard, 25 ms correlation window, a
   12 kHz-style coarse pass (decimate by 4), top 3 refined, 30-120 ms crossfades by match quality,
   the 4 ms / 2 ms onset splice and the 40 ms refractory period. A desktop harness compared it with
   the Dwarf engine.
@@ -43,8 +83,9 @@ The manual for R1.1.0f is in [README.md](README.md), and its screen can be [trie
   - Keep scalar state fields first in the state struct. Cheaper addressing saved about 2k
     instructions per block.
   - Worst case, emulated: one voice about 66-92k cycles per block; two voices or glide about
-    118-142k within -12..+12 st. That fits comfortably in real time. Two high voices at the longest
-    Buffer (+24 and +17 at 32 ms) reach about 277k, right at the limit of about 279k.
+    118-142k within -12..+12 st. We first put the limit at about 279k. That was wrong: playing tests
+    in R1.1.0f showed warble from about 146k by the same count. An open A at +24 was clean at Buffer
+    19 and warbled at 20.
   - The full search peaked around 80k instructions per block in the first two builds. The Lite
     search (fewer coarse candidates) peaked around 66k.
 - **Idle:** shifting is bypassed at 0 st, and an unused voice sleeps at Mix 0% or 100%, as on the
@@ -74,6 +115,8 @@ crossfade, and settings save themselves shortly after a change.
   emulation first. Nothing was flashed until it passed.
 
 ## Latency (measured by the owner, December 2026)
+
+Measured with the first engine. R1.1.0h hasn't been measured on the pedal yet.
 
 Guitar → GP-50 → Dimehead (one NAM capture + IR), three takes:
 
