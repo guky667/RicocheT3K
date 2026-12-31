@@ -84,7 +84,7 @@ dt{font-weight:700}dd{margin:0}
 <h2>Controls</h2>
 <dl>
 <dt>PARA</dt><dd>Turn to move the pitches you hear, together. Press for STEP or FLOAT</dd>
-<dt>SAVE</dt><dd>TONE page: Tone, Gain, Buffer</dd>
+<dt>SAVE</dt><dd>TONE page: Tone, Gain, Quiet (stops the animations)</dd>
 <dt>EXIT/BT</dt><dd>GLIDE page: Rise, Curve, Fall</dd>
 <dt>GLOBAL</dt><dd>SHIFT page: Pitch 1, Mix, Pitch 2</dd>
 <dt>DRUM</dt><dd>Switches between GLIDE and ACTIVE</dd>
@@ -97,9 +97,9 @@ dt{font-weight:700}dd{margin:0}
 {
 const FONT={47:[5,8,8,4,2,2,0],92:[5,2,2,4,8,8,0],32:[4,0,0,0,0,0,0],65:[6,12,18,30,18,18,0],66:[6,14,18,30,18,14,0],67:[6,12,18,2,18,12,0],68:[6,14,18,18,18,14,0],69:[5,14,2,14,2,14,0],70:[5,14,2,14,2,2,0],71:[6,28,2,26,18,12,0],72:[6,18,18,30,18,18,0],73:[3,2,2,2,2,2,0],74:[6,16,16,16,18,12,0],75:[6,18,10,6,10,18,0],76:[5,2,2,2,2,14,0],77:[7,34,54,42,34,34,0],78:[7,34,38,42,50,34,0],79:[6,12,18,18,18,12,0],80:[6,14,18,14,2,2,0],81:[6,12,18,18,18,12,16],82:[6,14,18,14,10,18,0],83:[6,28,2,12,16,14,0],84:[5,14,4,4,4,4,0],85:[6,18,18,18,18,12,0],86:[7,34,34,20,20,8,0],87:[7,34,42,42,42,20,0],88:[7,34,20,8,20,34,0],89:[7,34,20,8,8,8,0],90:[5,14,8,4,2,14,0],48:[6,12,18,18,18,12,0],49:[5,6,4,4,4,14,0],50:[6,14,16,12,2,30,0],51:[6,14,16,12,16,14,0],52:[6,10,10,30,8,8,0],53:[6,30,2,14,16,14,0],54:[6,12,2,14,18,12,0],55:[6,30,16,8,4,4,0],56:[6,12,18,12,18,12,0],57:[6,12,18,28,16,12,0],46:[3,0,0,0,0,2,0],37:[7,22,22,8,52,52,0],43:[7,8,8,62,8,8,0],45:[5,0,0,14,0,0,0],58:[3,0,2,0,2,0,0],61:[5,0,14,0,14,0,0],35:[7,20,62,20,62,20,0],99:[6,12,18,2,18,12,0],107:[6,18,10,6,10,18,0],109:[7,34,54,42,34,34,0],115:[6,28,2,12,16,14,0]};
 const G='#97ff38',V='#7d6bff',W='#f1eeff',BG='#08060f',$=i=>document.getElementById(i);
-const R={p1:[-240,240],p2:[-240,240],mix:[0,100],gmix:[0,100],tone:[10,200],buf:[12,32],gain:[-12,12],rise:[0,200],curve:[-20,20],fall:[0,200],str:[0,11]};
-const N={p1:'Pitch 1',p2:'Pitch 2',mix:'Mix',gmix:'Mix',tone:'Tone',buf:'Buffer',gain:'Gain',rise:'Rise',curve:'Curve',fall:'Fall',str:'String',step:'Pitch'};
-const DEF={p1:-40,p2:80,mix:15,gmix:100,tone:40,buf:23,gain:0,rise:30,curve:0,fall:30,str:9,page:0,step:true,glide:false,byp:false,held:false,peek:'',look:3};
+const R={p1:[-240,240],p2:[-240,240],mix:[0,100],gmix:[0,100],tone:[10,200],quiet:[0,1],gain:[-12,12],rise:[0,200],curve:[-20,20],fall:[0,200],str:[0,11]};
+const N={p1:'Pitch 1',p2:'Pitch 2',mix:'Mix',gmix:'Mix',tone:'Tone',quiet:'Quiet',gain:'Gain',rise:'Rise',curve:'Curve',fall:'Fall',str:'String',step:'Pitch'};
+const DEF={p1:-40,p2:80,mix:15,gmix:100,tone:40,quiet:0,gain:0,rise:30,curve:0,fall:30,str:9,page:0,step:true,glide:false,byp:false,held:false,peek:'',look:3};
 /* low = big, high = small; o = eye */
 const ZOO=[`........#....#..............|.........#..#...............|..........##................|..........##..........##..##|..........##..........######|.....###########.......####.|...###############......##..|..#################....###..|.####################.####..|#########################...|####o####################...|#########################...|########################....|#..####################.....|.##...################......|..###################.......|....###############.........`,
 `........#########.......|....#####.###########...|...######.#############.|..#######.##############|..##o####.#############.|.########.#############.|.#######.###############|####.###.#############.#|###..#..##############.#|##...#################.#|##...#################..|##....################..|.##..#.#####....#####...|..###..#####....#####...|.......#####....#####...|.......#####....#####...|.......#####....#####...`,
@@ -146,9 +146,9 @@ function draw(c,S){
  else pet(80,one,c0,off);
  if(S.page===0){const u=''+m,wm=ink('MIX')[1],wn=2*ink(u)[1],wp=ink('%')[1],x=160-(wm+6+wn+3+wp)>>1;text('MIX',2*x,116,1,L,0);text(u,2*(x+wm+6),116,2,T,0);text('%',2*(x+wm+6+wn+3),116,1,T,0);
   box(3,121,154,4,D);box(3,121,Math.round(1.54*m),4,B);box(3+Math.round(1.52*m),120,2,6,A);return}
- [['p1',mk,'p2'],['rise','curve','fall'],['tone','gain','buf']][S.page].forEach((k,i)=>{if(!k)return;const x=3+53*i;let u='',t,z=2;text(N[k],2*x+48,101,1,L,1);
+ [['p1',mk,'p2'],['rise','curve','fall'],['tone','gain','quiet']][S.page].forEach((k,i)=>{if(!k)return;const x=3+53*i;let u='',t,z=2;text(N[k],2*x+48,101,1,L,1);
   const v=k==='p1'||k==='p2'?pit(S,k):S[k],[lo,hi]=R[k];
-  if(k==='p1'||k==='p2'){t=ten(v,S.step)}else if(k==='tone'){t=v===200?'OFF':(v/10).toFixed(1);u=v===200?'':'k'}else if(k==='rise'||k==='fall'){t=v===200?'1':''+v*5;u=v===200?'s':'ms'}else if(k==='curve')t=(v>0?'+':v<0?'-':'')+Math.abs(v*5);else if(k==='gain'){t=(v>0?'+':v<0?'-':'')+Math.abs(v);u='db'}else if(k==='buf'){t=''+v;u='ms'}else if(k==='str')t=NOTE[v];else{t=''+v;u='%'}
+  if(k==='p1'||k==='p2'){t=ten(v,S.step)}else if(k==='tone'){t=v===200?'OFF':(v/10).toFixed(1);u=v===200?'':'k'}else if(k==='rise'||k==='fall'){t=v===200?'1':''+v*5;u=v===200?'s':'ms'}else if(k==='curve')t=(v>0?'+':v<0?'-':'')+Math.abs(v*5);else if(k==='gain'){t=(v>0?'+':v<0?'-':'')+Math.abs(v);u='db'}else if(k==='quiet')t=v?'ON':'OFF';else if(k==='str')t=NOTE[v];else{t=''+v;u='%'}
   const a=z*ink(t)[1],w=u?ink(u)[1]+3:0,l=x+24-((a+w)>>1);text(t,2*l,116,z,T,0);if(u)text(u,2*(l+a+3),116,1,T,0);
   const f=(v-lo)/(hi-lo);box(x,121,48,4,D);if(lo<0){const e=Math.round(46*f);box(x+1+Math.min(e,23),121,Math.abs(e-23)+1,4,B)}else box(x,121,Math.round(48*f),4,B);box(x+Math.round(46*f),120,2,6,A)});
 }
@@ -162,14 +162,14 @@ function bootFrame(c,n){const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y
 let bt=0;function power(){clearInterval(bt);boot=1;let n=0;bt=setInterval(()=>{boot=++n>=BF?0:n+1;if(!boot)clearInterval(bt);render()},80);S.byp=false;render()}
 const ctx=$('scr').getContext('2d'),ztx=$('zoom').getContext('2d'),rot=[0,0,0,0];
 let still=false;
-setInterval(()=>{if(boot||still)return;fr++;for(const c of[ctx,ztx])draw(c,S)},260);
-const key=i=>i===3?'':[['p1',S.glide?'gmix':'mix','p2'],['rise','curve','fall'],['tone','gain','buf']][S.page][i];
+setInterval(()=>{if(boot||still||S.quiet)return;fr++;for(const c of[ctx,ztx])draw(c,S)},260);
+const key=i=>i===3?'':[['p1',S.glide?'gmix':'mix','p2'],['rise','curve','fall'],['tone','gain','quiet']][S.page][i];
 function render(){for(const c of[ctx,ztx])boot?bootFrame(c,boot-1):draw(c,S);
- for(let i=0;i<4;i++){const k=key(i),e=$('k'+i),[lo,hi]=R[k]??[0,1],v=k?S[k]:i===3?+S.step:0;e.firstChild.style.transform=`rotate(${rot[i]*15}deg)`;e.setAttribute('aria-label',i===3?'PARA: turn to move the pitches, press for STEP or FLOAT':N[k]);e.setAttribute('aria-valuemin',lo);e.setAttribute('aria-valuemax',hi);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',!k?(S.step?'STEP ':'FLOAT ')+ten(pit(S,'p1'),S.step)+' and '+ten(pit(S,'p2'),S.step):k[0]==='p'?ten(pit(S,k),S.step)+' semitones':k==='str'?NOTE[v]:''+v)}
+ for(let i=0;i<4;i++){const k=key(i),e=$('k'+i),[lo,hi]=R[k]??[0,1],v=k?S[k]:i===3?+S.step:0;e.firstChild.style.transform=`rotate(${rot[i]*15}deg)`;e.setAttribute('aria-label',i===3?'PARA: turn to move the pitches, press for STEP or FLOAT':N[k]);e.setAttribute('aria-valuemin',lo);e.setAttribute('aria-valuemax',hi);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',!k?(S.step?'STEP ':'FLOAT ')+ten(pit(S,'p1'),S.step)+' and '+ten(pit(S,'p2'),S.step):k[0]==='p'?ten(pit(S,k),S.step)+' semitones':k==='str'?NOTE[v]:k==='quiet'?(v?'on':'off'):''+v)}
  $('fs1').className='foot'+(S.byp?'':' g');$('fs2').className='foot'+(S.glide&&!S.byp?' v':'')+(S.held?' down':'');$('fs1').setAttribute('aria-pressed',S.byp);}
 function transpose(n){const mk=S.glide?'gmix':'mix',m=S[mk],ks=m===0?['p1']:!S.glide&&m===100?['p2']:['p1','p2'];let d=S.step?n*10:Math.abs(n)>=4?n*5:n;
  const v=ks.map(k=>pit(S,k));for(const x of v)d=Math.max(-240-x,Math.min(240-x,d));if(S.step)d=Math.trunc(d/10)*10;if(d)ks.forEach((k,j)=>S[k]=v[j]+d);S.peek='';render()}
-let pt=0;function turn(i,n){if(i===3){transpose(n);return}const k=key(i);if(k==='p1'||k==='p2'){S.peek=k;clearTimeout(pt);pt=setTimeout(()=>{S.peek='';render()},1500)}else S.peek='';let v=S[k],d=n;if(k==='p1'||k==='p2'){if(S.step){v=pit(S,k);d*=10}else if(Math.abs(n)>=4)d*=5}else if(Math.abs(n)>=4&&k!=='str')d*=5;S[k]=Math.max(R[k][0],Math.min(R[k][1],v+d));render()}
+let pt=0;function turn(i,n){if(i===3){transpose(n);return}const k=key(i);if(k==='p1'||k==='p2'){S.peek=k;clearTimeout(pt);pt=setTimeout(()=>{S.peek='';render()},1500)}else S.peek='';let v=S[k],d=n;if(k==='p1'||k==='p2'){if(S.step){v=pit(S,k);d*=10}else if(Math.abs(n)>=4)d*=5}else if(Math.abs(n)>=4&&k!=='str')d*=5;S[k]=Math.max(R[k][0],Math.min(R[k][1],v+d));if(k==='quiet'&&S[k]!==v)fr=0;render()}
 const step=(i,n)=>{rot[i]+=n;turn(i,n)};
 for(let i=0;i<4;i++){const e=$('k'+i);let last=null,sum=0,moved=false,acc=0,cx=0,cy=0;
  const ang=v=>{const x=v.clientX-cx,y=v.clientY-cy;return Math.hypot(x,y)<6?null:Math.atan2(y,x)*180/Math.PI};
