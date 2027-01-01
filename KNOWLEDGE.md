@@ -20,9 +20,10 @@ their owner. Modifying your pedal's firmware is at your own risk.
 | R1.1.0d (solo2) | Two voices + Mix + Glide, as close to the Dwarf plugin as the pedal allows; no Dry control | Owner: "absolutely glorious", every mode works |
 | R1.1.0f (solo4) | -24..+24 st, Tone up to 20 kHz (off), Gain, a new screen with animals and a power-on animation | Loved, but +24 warbled at the default Buffer |
 | R1.1.0g (solo5) | Search work spread over more blocks; the shifter stops completely in bypass | +24 "pristine". Kept as the fallback |
-| **R1.1.0h (solo6)** | A new engine, no Buffer, and a Quiet switch | On the owner's pedal now: "titanic success", crisper and snappier, most of all on low shifts |
+| R1.1.0h (solo6) | A new engine, no Buffer, and a Quiet switch | "Titanic success", crisper and snappier, most of all on low shifts. Kept as the fallback |
+| **R1.1.0i (solo7)** | One voice for equal pitches, a battery screen, SHIFT and TONE buttons swapped | On the owner's pedal now: "all's good" |
 
-The manual for R1.1.0h is in [README.md](README.md), and its screen can be [tried in a browser](https://guky667.github.io/RicocheT3K/gp50/).
+The manual for R1.1.0i is in [README.md](README.md), and its screen can be [tried in a browser](https://guky667.github.io/RicocheT3K/gp50/).
 
 ## The platform
 
@@ -33,7 +34,7 @@ The manual for R1.1.0h is in [README.md](README.md), and its screen can be [trie
   works with V1.1.0 only, and a Valeton update would most likely remove added effects.
 - **Never flash a GP-5 image on a GP-50.**
 
-## The new engine (R1.1.0h)
+## The new engine (R1.1.0h and R1.1.0i)
 
 The shifter was rebuilt from first principles, one step at a time, first as a test plugin on the MOD
 Dwarf and then on the pedal. The basic idea is unchanged: read the last few milliseconds at another
@@ -67,6 +68,18 @@ sound starts to warble above about 146:
 The worst of the 15 pairs we tried peaked at 125 (-12 and +12 on a low E). Giving the same engine
 unlimited search time made practically no difference in simulation. The one visible exception was
 -12 and +12 on low strings, where a few jumps around the pick are less exact.
+
+**How a jump is chosen.** Each distance gets a score from 0 to 1 for how alike the two stretches of
+sound are. A rough pass finds the peaks, and any peak above 0.75 is checked precisely, up to four per
+search. The first to reach 0.90 wins. If none does before the jump is due, the best one is used with a
+longer fade. In simulation, single notes pass on the first check about 94% of the time and chords 60
+to 75%. Limits from 0.85 to 0.97, more checks and unlimited search time barely changed the average
+match.
+
+**Equal pitches (R1.1.0i).** Two voices at the same pitch don't jump at the same moments, so they can
+sit a millisecond or so apart, and at a middle Mix that is a faint comb filter. In ACTIVE mode with Mix
+below 100%, equal pitches now play one voice. All other settings we compared were bit-identical to
+R1.1.0h.
 
 **Quiet** stops everything optional: animations, regular checks, and any redraw nobody asked for.
 Whether that lowers audible noise is unknown.
@@ -104,7 +117,8 @@ crossfade, and settings save themselves shortly after a change.
   - Right footswitch = hold to glide (violet LED when armed). The LED's red + blue mix shows as
     lavender, which was accepted.
   - PARA turn = moves the pitches you hear together; PARA click = STEP / FLOAT.
-  - SAVE / EXIT / GLOBAL = TONE / GLIDE / SHIFT pages; DRUM = GLIDE / ACTIVE.
+  - SAVE / EXIT / GLOBAL = SHIFT / GLIDE / TONE pages; DRUM = GLIDE / ACTIVE.
+  - In ACTIVE mode the glide footswitch has nothing to do, so holding it shows the battery.
   - Each mode remembers its own Mix (GLIDE starts at 100%, ACTIVE at 0%).
   - With only one glide footswitch, the glide goes to Pitch 2 *with its sign* (+12 climbs, -12
     dives).
@@ -116,7 +130,7 @@ crossfade, and settings save themselves shortly after a change.
 
 ## Latency (measured by the owner, December 2026)
 
-Measured with the first engine. R1.1.0h hasn't been measured on the pedal yet.
+Measured with the first engine. The new engine hasn't been measured on the pedal yet.
 
 Guitar → GP-50 → Dimehead (one NAM capture + IR), three takes:
 
