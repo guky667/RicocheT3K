@@ -80,7 +80,7 @@ dt{font-weight:700}dd{margin:0}
 <section>
 <h1>Try the new screen</h1>
 <div class="zoom"><canvas id="zoom" width="160" height="128" role="img" aria-label="Pedal screen, enlarged"></canvas></div>
-<button class="reset" id="pow" style="margin-top:14px">Power on</button> <button class="reset" id="mov" aria-pressed="false">Pause the animals</button> <button class="reset" id="bat">Battery: 75%</button>
+<button class="reset" id="pow" style="margin-top:14px">Power on</button> <button class="reset" id="bat">Battery: 75%</button>
 <h2>Controls</h2>
 <dl>
 <dt>PARA</dt><dd>Turn to move the pitches you hear, together. Press for STEP or FLOAT</dd>
@@ -172,8 +172,7 @@ function bootFrame(c,n){const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y
  for(let k=5;k>=0;k--){if(n-k<0)continue;const[bx,by]=path(n-k);if(bx>150)continue;k?box(bx-1,by,2,2,k<3?V:'#3a3178'):(box(bx-2,by-1,5,3,G),box(bx-1,by-2,3,5,G))}}
 let bt=0;function power(){clearInterval(bt);boot=1;let n=0;bt=setInterval(()=>{boot=++n>=BF?0:n+1;if(!boot)clearInterval(bt);render()},80);S.byp=false;render()}
 const ctx=$('scr').getContext('2d'),ztx=$('zoom').getContext('2d'),rot=[0,0,0,0];
-let still=false;
-setInterval(()=>{if(boot||still||S.quiet)return;fr++;for(const c of[ctx,ztx])draw(c,S)},260);
+setInterval(()=>{if(boot||S.quiet)return;fr++;for(const c of[ctx,ztx])draw(c,S)},260);
 const key=i=>i===3?'':[['p1',S.glide?'gmix':'mix','p2'],['rise','curve','fall'],['tone','gain','quiet']][S.page][i];
 function render(){for(const c of[ctx,ztx])boot?bootFrame(c,boot-1):draw(c,S);
  for(let i=0;i<4;i++){const k=key(i),e=$('k'+i),[lo,hi]=R[k]??[0,1],v=k?S[k]:i===3?+S.step:0;e.firstChild.style.transform=`rotate(${rot[i]*15}deg)`;e.setAttribute('aria-label',i===3?'PARA: turn to move the pitches, press for STEP or FLOAT':N[k]);e.setAttribute('aria-valuemin',lo);e.setAttribute('aria-valuemax',hi);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',!k?(S.step?'STEP ':'FLOAT ')+ten(pit(S,'p1'),S.step)+' and '+ten(pit(S,'p2'),S.step):k[0]==='p'?ten(pit(S,k),S.step)+' semitones':k==='str'?NOTE[v]:k==='quiet'?(v?'on':'off'):''+v)}
@@ -191,7 +190,7 @@ for(let i=0;i<4;i++){const e=$('k'+i);let last=null,sum=0,moved=false,acc=0,cx=0
  e.addEventListener('wheel',v=>{v.preventDefault();acc-=v.deltaY;const n=Math.trunc(acc/40);if(n){acc=0;step(i,Math.sign(n))}},{passive:false});
  e.addEventListener('keydown',v=>{const m={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4}[v.key];if(m){v.preventDefault();step(i,m)}else if(i===3&&(v.key==='Enter'||v.key===' ')){v.preventDefault();S.step=!S.step;render()}})}
 const on=(id,f)=>$(id).addEventListener('click',()=>{f();render()});
-[0,1,2].forEach(i=>on('b'+i,()=>S.page=i));$('pow').addEventListener('click',power);$('mov').addEventListener('click',()=>{still=!still;$('mov').setAttribute('aria-pressed',still);$('mov').textContent=still?'Wake the animals':'Pause the animals'});on('b3',()=>S.glide=!S.glide);on('bat',()=>{bat=(bat+1)%7;$('bat').textContent='Battery: '+BAT[bat]});on('fs1',()=>S.byp=!S.byp);
+[0,1,2].forEach(i=>on('b'+i,()=>S.page=i));$('pow').addEventListener('click',power);on('b3',()=>S.glide=!S.glide);on('bat',()=>{bat=(bat+1)%7;$('bat').textContent='Battery: '+BAT[bat]});on('fs1',()=>S.byp=!S.byp);
 
 const hold=v=>{if(S.held!==v){S.held=v;render()}},f2=$('fs2');
 f2.addEventListener('pointerdown',e=>{f2.setPointerCapture(e.pointerId);hold(true)});for(const u of['pointerup','pointercancel','blur'])f2.addEventListener(u,()=>hold(false));
