@@ -11,7 +11,7 @@ Turn the knobs, press the buttons and hold the footswitch on an interactive draw
 > [!WARNING]
 > **Flash at your own risk.** This is a hobby project, not a Valeton product. It isn't made, endorsed or supported by Valeton. It replaces your pedal's whole firmware, it may affect your warranty, and nobody here can promise it won't cause problems. Read the [disclaimer](#disclaimer) first.
 >
-> **Private build (R1.1.0h).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
+> **Private build (R1.1.0i).** Tested on one pedal. For the GP-50 only: never load it on a GP-5 or any other pedal.
 
 ## What you lose
 
@@ -21,7 +21,7 @@ The GP-50 becomes a pitch shifter and nothing else. Amps, cabs, all other effect
 
 **There is nothing to install here, and no download is planned.** The finished file is mostly Valeton's own firmware, and sharing a changed copy needs their written permission, which we don't have. This branch holds only the manual and [notes on our own part of the work](KNOWLEDGE.md), as a record of a private hobby build.
 
-The build that was tested is R1.1.0h: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
+The build that was tested is R1.1.0i: Valeton's official GP-50 **V1.1.0** firmware with RicocheT3K added and the pedal's screen and buttons reprogrammed for it.
 
 The output level is the volume of the preset that was active when you flashed, and it can't be changed on the pedal. Pick a preset with a sensible volume first.
 
@@ -32,7 +32,7 @@ The output level is the volume of the preset that was active when you flashed, a
 | | |
 |---|---|
 | **Left** | Bypass. The LED is green when the shifter is on. |
-| **Right** | Hold to glide from Pitch 1 to Pitch 2, release to glide back. The LED is violet when it's armed (GLIDE mode). |
+| **Right** | Hold to glide from Pitch 1 to Pitch 2, release to glide back. The LED is violet when it's armed (GLIDE mode). In ACTIVE mode, hold it to see the [battery](#battery). |
 
 ### Knobs and buttons
 
@@ -40,9 +40,9 @@ The output level is the volume of the preset that was active when you flashed, a
 |---|---|
 | **PARA**, turn | Moves the pitches you hear together, keeping the distance between them. A silent pitch stays where it is |
 | **PARA**, click | STEP (whole semitones) or FLOAT (0.1 semitone steps) |
-| **SAVE** | TONE page |
+| **SAVE** | SHIFT page, the main one |
 | **EXIT/BT** | GLIDE page, with the curve |
-| **GLOBAL** | SHIFT page, the main one |
+| **GLOBAL** | TONE page |
 | **DRUM** | Switches between GLIDE and ACTIVE mode |
 
 The three small knobs follow the page:
@@ -61,9 +61,18 @@ Turn a knob fast to make bigger jumps.
 - The sign between them tells you the mode: `&` is both at once (ACTIVE), `/` is a glide up, `\` a glide down and `=` a glide between two equal pitches.
 - The animals follow the pitch, from a whale far below to a bee far above, with a cat at 0. The ones you can't hear are asleep. In bypass everything is grey and asleep.
 
+### Battery
+
+In ACTIVE mode, hold the right footswitch to see the battery.
+
+![The battery screen: about 75%, charging and full](docs/battery.png)
+
+- **On battery** it shows LOW, ~25%, ~50%, ~75% or ~100%. The pedal only knows these five levels, and they come from the battery's voltage, so take them as a rough guide. The level only steps down while you play.
+- **Plugged in** it says CHARGING or FULL.
+
 ### The two modes
 
-**ACTIVE** plays both pitches at once. Mix blends them: 0% is only Pitch 1, 100% is only Pitch 2. The right footswitch does nothing here.
+**ACTIVE** plays both pitches at once. Mix blends them: 0% is only Pitch 1, 100% is only Pitch 2. When both pitches are the same, only one voice plays, whatever the Mix. The right footswitch shows the battery here.
 
 **GLIDE** plays Pitch 1 and bends to Pitch 2 while you hold the right footswitch.
 
